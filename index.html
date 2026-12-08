@@ -260,7 +260,7 @@ const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(
 /* ---------- sound ---------- */
 let ac;
 function tone(freq, dur, type='sine', vol=.25, when=0){
-  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+  try{ actx();
     const t=ac.currentTime+when, o=ac.createOscillator(), g=ac.createGain();
     o.type=type; o.frequency.setValueAtTime(freq,t); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur);
@@ -807,7 +807,7 @@ function startPlayer(hostId){
   }
 
   /* --- speaking answers --- */
-  let seenN=0, rTimer=null, listening=false, recog=null;
+  let seenN=0, rTimer=null, listening=false;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){$('micBtn').classList.add('hide');$('typeIn').placeholder='Type your answer'}
   let alts=[];
@@ -821,23 +821,48 @@ function startPlayer(hostId){
     clearTimeout(ackT); ackT=setTimeout(()=>{$('pAns').classList.remove('hide');$('pHeard').textContent='The board didn’t answer. Check it is still open and try again.'},6000);
   }
   let ackT=null;
-  function stopMic(){listening=false;$('micBtn').classList.remove('on');$('micBtn').textContent='● Tap and say your answer';try{recog&&recog.abort()}catch(_){}}
-  $('micBtn').onclick=()=>{
-    if(listening){try{recog.stop()}catch(_){}return}
-    recog=new SR(); recog.lang=navigator.language||'en-US'; recog.interimResults=true; recog.maxAlternatives=3; recog.continuous=false;
-    let done=false, heard='';
-    recog.onresult=e=>{
-      heard=[...e.results].map(r=>r[0].transcript).join(' ').trim();
+  function micUI(on){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').textContent=on?'Listening… tap when done':'● Tap and say your answer'}
+  /* A fresh recognizer per answer; each one ignores events once it is no longer the current one
+     (phones can deliver a finished session's "end" late, which used to switch off the next answer). */
+  let rec=null, cur=null, micT=null;
+  function startMic(tries=0){
+    try{ac&&ac.state==='running'&&ac.suspend()}catch(_){}            // free the phone's audio for the mic
+    const old=rec; rec=null; if(old){try{old.abort()}catch(_){}}
+    const r=new SR(), c={done:false,heard:'',err:'',started:Date.now()}; rec=r; cur=c;
+    const mine=()=>rec===r&&cur===c;
+    r.lang=navigator.language||'en-US'; r.interimResults=true; r.maxAlternatives=3; r.continuous=false;
+    r.onstart=()=>{if(!mine())return;c.started=Date.now();clearTimeout(micT);micT=setTimeout(()=>{if(mine()&&!c.heard){try{r.stop()}catch(_){}}},9000)};
+    r.onresult=e=>{
+      if(!mine()||c.done) return;
+      c.heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();
       const res=e.results[e.results.length-1];
-      $('typeIn').value=heard; alts=[...res].map(a=>a.transcript);
-      $('pHeard').textContent='Heard: '+heard;
-      if(res.isFinal&&!done){done=true;stopMic();sendAnswer([heard,...alts.slice(1)])}
+      $('typeIn').value=c.heard; alts=[...res].map(x=>x.transcript);
+      $('pHeard').textContent='Heard: '+c.heard;
+      if(res.isFinal){c.done=true;rec=null;cur=null;micUI(false);clearTimeout(micT);sendAnswer([c.heard,...alts.slice(1)])}
     };
-    recog.onerror=e=>{stopMic();$('pHeard').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone blocked. Allow it for this site in your phone settings, or type your answer.':e.error==='no-speech'?"Didn't hear anything. Tap and try again.":heard?'Tap Send to submit what was heard.':"Didn't catch that. Tap and try again, or type."};
-    recog.onend=()=>{if(!done){stopMic();if(heard)$('pHeard').textContent='Heard: '+heard+'. Tap Send.';else if(!$('pHeard').textContent)$('pHeard').textContent="Didn't catch that. Tap and try again."}};
-    try{recog.start();listening=true;$('micBtn').classList.add('on');$('micBtn').textContent='Listening… tap when done';$('pHeard').textContent=''}catch(e){$('pHeard').textContent='Could not start the microphone. Type your answer instead.'}
+    r.onerror=e=>{if(mine()&&e.error!=='aborted')c.err=e.error};
+    r.onend=()=>{
+      if(!mine()) return;
+      rec=null; cur=null; micUI(false); clearTimeout(micT);
+      if(c.done) return;
+      const secs=((Date.now()-c.started)/1000).toFixed(1);
+      $('pHeard').textContent=c.err==='not-allowed'||c.err==='service-not-allowed'?'Microphone blocked. Allow it for this site in your phone settings, or type your answer.'
+        :c.heard?'Heard: '+c.heard+'. Tap Send.'
+        :c.err==='no-speech'?"Didn't hear anything. Tap and try again."
+        :`Didn't catch that (${c.err||'mic stopped after '+secs+'s'}). Tap and try again, or type.`;
+    };
+    $('pHeard').textContent=''; $('typeIn').value=''; alts=[];
+    try{r.start();micUI(true)}
+    catch(e){rec=null;cur=null;micUI(false);
+      if(tries<3) setTimeout(()=>startMic(tries+1),400);          // previous session still closing: retry
+      else $('pHeard').textContent='Could not start the microphone ('+(e.name||'error')+'). Type your answer instead.'}
+  }
+  function stopMic(){const r=rec;rec=null;cur=null;micUI(false);clearTimeout(micT);if(r){try{r.abort()}catch(_){}}}
+  $('micBtn').onclick=()=>{
+    if(listening&&rec){try{rec.stop()}catch(_){}return}
+    startMic();
   };
-  $('typeForm').addEventListener('submit',e=>{e.preventDefault();if(listening){try{recog.stop()}catch(_){}}const v=$('typeIn').value.trim();sendAnswer(v&&alts[0]&&alts[0].trim()===v?[v,...alts.slice(1)]:[v])});
+  $('typeForm').addEventListener('submit',e=>{e.preventDefault();if(rec)stopMic();const v=$('typeIn').value.trim();sendAnswer(v&&alts[0]&&alts[0].trim()===v?[v,...alts.slice(1)]:[v])});
   $('pGo').onclick=()=>{
     const n=$('pName').value.trim(); if(!n){$('pName').focus();return}
     me.name=n; me.team=team; store.set('feud.me',me); joined=true;
