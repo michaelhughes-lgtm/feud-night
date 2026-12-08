@@ -171,14 +171,20 @@ kbd{background:#24408f;border-radius:5px;padding:1px 6px;font:12px Inter,sans-se
     <label>Team 1 name<input id="in0" maxlength="20"></label>
     <label>Team 2 name<input id="in1" maxlength="20"></label>
   </div>
-  <label style="display:block;margin-top:10px">Game title<input id="inTitle" maxlength="30"></label>
-  <p class="small">One round per block, with a blank line between rounds. The first line is the question (add <b>| x2</b> or <b>| x3</b> for double or triple points). Then up to 8 lines of <b>Answer, points</b>, highest first.</p>
+  <div class="two" style="margin-top:10px"><label>Game title<input id="inTitle" maxlength="30"></label><label>Winning score<input id="inTarget" type="number" min="50" step="10" inputmode="numeric"></label></div>
+  <p class="small">One round per block, with a blank line between rounds. The first line is the question (points: rounds 1–2 single, round 3 double, round 4 and after triple). Then up to 8 lines of <b>Answer, points</b>, highest first.</p>
   <textarea id="qtext" spellcheck="false"></textarea>
   <div class="small" id="parseMsg"></div>
   <div class="small" id="editNote"></div>
   <div class="row"><button class="gold" id="saveEdit">Save &amp; play</button><button class="ghost" id="cancelEdit">Cancel</button><button class="red hide" id="delGame">Delete this game</button></div>
 </div></div>
 
+<div class="modal hide" id="winModal"><div class="dlg" id="winBox" style="text-align:center">
+  <div style="font:28px Anton,sans-serif;color:var(--gold);letter-spacing:.04em">WE HAVE A WINNER</div>
+  <div id="winName" style="font:clamp(54px,9vw,110px)/1 Anton,sans-serif;margin:10px 0;text-shadow:0 4px 0 #0006"></div>
+  <div id="winScores" style="font-size:20px;font-weight:800"></div>
+  <div class="row" style="justify-content:center;margin-top:20px"><button class="gold" id="winNew">New game</button><button class="ghost" id="winClose">Keep playing</button></div>
+</div></div>
 <div class="modal hide" id="sndModal"><div class="dlg">
   <h2>Sounds</h2>
   <p class="small" style="margin-top:0">The board plays its own game-show style sounds. To use your own, choose an audio file (MP3, WAV or M4A, best under 1 MB) for any sound. Your files stay in this browser on this computer.</p>
@@ -421,7 +427,8 @@ function startHost(){
   let firstRun=!findGame(cfg.gameId);
   if(firstRun) cfg.gameId=PACKS[0].id;
   let order=store.get('feud.order',null);
-  function buildRounds(){const r=parse(findGame(cfg.gameId).text).rounds;return order&&order.length===r.length?order.map(i=>r[i]):r}
+  const multFor=i=>i<2?1:i===2?2:3;   // rounds 1-2 single, round 3 double, round 4 on triple
+  function buildRounds(){const r=parse(findGame(cfg.gameId).text).rounds;return (order&&order.length===r.length?order.map(i=>r[i]):r).map((x,i)=>({...x,mult:multFor(i)}))}
   let rounds=buildRounds();
   let G=store.get('feud.game',null) || fresh();
   if(G.ri>=rounds.length) G=fresh();
@@ -452,7 +459,7 @@ function startHost(){
     });
     $('bankV').textContent=G.bank;
     $('roundLbl').textContent=`Round ${G.ri+1} of ${rounds.length}`;
-    $('multLbl').textContent=['Single','Double','Triple'][r.mult-1]+' points';
+    $('multLbl').textContent=['Single','Double','Triple'][r.mult-1]+' points · first to '+(cfg.target||300);
     $('strikes').innerHTML='<span>✕</span>'.repeat(G.strikes);
     $('gameTitle').textContent=cfg.title; document.title=cfg.title;
     const g=findGame(cfg.gameId); $('gameName').textContent=g?g.name:'';
@@ -471,7 +478,14 @@ function startHost(){
   }
   function award(t){
     if(G.done&&!G.bank) return;
-    G.scores[t]+=G.bank; G.bank=0; G.done=true; T.mode='none'; T.pid=null; sWin(); renderScores(); save(); renderBuzz();
+    G.scores[t]+=G.bank; G.bank=0; G.done=true; T.mode='none'; T.pid=null; sWin();
+    if(G.winner==null&&G.scores[t]>=(cfg.target||300)){G.winner=t;setTimeout(showWinner,900)} renderScores(); save(); renderBuzz();
+  }
+  function showWinner(){
+    if(G.winner==null) return; const w=G.winner;
+    $('winName').textContent=cfg.teams[w]; $('winBox').style.background=`linear-gradient(var(--t${w}),#04103a 140%)`;
+    $('winScores').textContent=`${cfg.teams[0]} ${G.scores[0]}  ·  ${cfg.teams[1]} ${G.scores[1]}`;
+    $('winModal').classList.remove('hide'); [0,700,1400].forEach(d=>setTimeout(sWin,d)); renderBuzz();
   }
   function flashX(){sStrike();$('xs').innerHTML='<span>✕</span>';setTimeout(()=>$('xs').innerHTML='',1300)}
 
@@ -589,7 +603,7 @@ function startHost(){
   }
 
   /* --- buzzers --- */
-  function bstate(){return {type:'state',title:cfg.title,teams:cfg.teams,armed:B.armed,first:B.order[0]||null,order:B.order.map(o=>o.id),mic:G.done?{mode:'none'}:{mode:T.mode,team:T.team,pid:T.pid},hold:!!(busy||pending),last,turn:turnText()}}
+  function bstate(){return {type:'state',title:cfg.title,teams:cfg.teams,armed:B.armed,first:B.order[0]||null,order:B.order.map(o=>o.id),mic:G.done?{mode:'none'}:{mode:T.mode,team:T.team,pid:T.pid},hold:!!(busy||pending),last,turn:turnText(),winner:G.winner??null,scores:G.scores,target:cfg.target||300}}
   function broadcast(){const m=bstate();conns.forEach(c=>{try{c.conn.open&&c.conn.send(m)}catch(e){}})}
   function renderBuzz(){
     const f=B.order[0], el=$('banner');
@@ -697,7 +711,7 @@ function startHost(){
     $('qtext').value=blank?'Name something you bring to a picnic\nSandwiches, 31\nBlanket, 22\nDrinks, 15':g.text;
     $('editNote').textContent=!blank&&!mine?'This is a built-in game, so saving creates your own copy under My games.':'';
     $('delGame').classList.toggle('hide',!mine);
-    $('in0').value=cfg.teams[0];$('in1').value=cfg.teams[1];$('inTitle').value=cfg.title;$('parseMsg').textContent='';
+    $('in0').value=cfg.teams[0];$('in1').value=cfg.teams[1];$('inTitle').value=cfg.title;$('inTarget').value=cfg.target||300;$('parseMsg').textContent='';
     $('editModal').classList.remove('hide');
   }
   $('qtext').addEventListener('input',()=>{const p=parse($('qtext').value);$('parseMsg').textContent=p.errs.join(' ')||`${p.rounds.length} rounds found.`});
@@ -707,7 +721,7 @@ function startHost(){
     if(editing){const c=custom.find(c=>c.id===editing);c.name=name;c.text=$('qtext').value}
     else{editing='c'+Date.now();custom.push({id:editing,name,text:$('qtext').value})}
     store.set('feud.custom',custom);
-    cfg.title=($('inTitle').value.trim()||'FEUD NIGHT').toUpperCase(); cfg.teams=[$('in0').value.trim()||'Team 1',$('in1').value.trim()||'Team 2'];
+    cfg.title=($('inTitle').value.trim()||'FEUD NIGHT').toUpperCase(); cfg.target=Math.max(50,parseInt($('inTarget').value)||300); cfg.teams=[$('in0').value.trim()||'Team 1',$('in1').value.trim()||'Team 2'];
     $('shuf').checked=false; $('editModal').classList.add('hide'); loadGame(editing);
   };
   $('delGame').onclick=()=>{
@@ -727,6 +741,8 @@ function startHost(){
   $('prevR').onclick=()=>goRound(-1); $('nextR').onclick=()=>goRound(1);
   $('armBtn').onclick=()=>resetBuzz(true); $('lockBtn').onclick=()=>{B.armed=false;renderBuzz()};
   $('ctl0').onclick=()=>setControl(0); $('ctl1').onclick=()=>setControl(1);
+  $('winNew').onclick=()=>{$('winModal').classList.add('hide');$('newGame').click()};
+  $('winClose').onclick=()=>$('winModal').classList.add('hide');
   $('newGame').onclick=()=>{G=fresh();setTurn('none',null);pending=null;last=null;save();resetBuzz(false);renderBoard()};
   $('openQr').onclick=()=>$('qrModal').classList.remove('hide');
   $('closeQr').onclick=()=>$('qrModal').classList.add('hide');
@@ -739,7 +755,7 @@ function startHost(){
     else if(k>='1'&&k<='8') reveal(+k-1);
     else if(k==='q') onBuzz('kb0',cfg.teams[0]+' (keyboard)',0);
     else if(k==='p') onBuzz('kb1',cfg.teams[1]+' (keyboard)',1);
-    else if(k==='escape'){['qrModal','editModal','gamesModal','sndModal'].forEach(m=>$(m).classList.add('hide'))}
+    else if(k==='escape'){['qrModal','editModal','gamesModal','sndModal','winModal'].forEach(m=>$(m).classList.add('hide'))}
   });
 
   renderBoard(); renderBuzz(); startPeer();
@@ -796,6 +812,7 @@ function startPlayer(hostId){
     else if(f && f.id===myId){$('pStatus').textContent="You're first!";}
     else if(f){const pos=st.order.indexOf(myId);$('pStatus').textContent=`${f.name} (${st.teams[f.team]}) was first`+(pos>0?` · you were #${pos+1}`:'');}
     else $('pStatus').textContent=st.turn&&!st.armed?st.turn:st.armed?'Buzzers are open!':'Wait for the host to open buzzers';
+    if(st.winner!=null){$('pStatus').textContent=`${st.teams[st.winner]} wins! ${st.scores[0]}–${st.scores[1]}`;$('pAns').classList.add('hide');b.classList.add('hide');}
     const L=st.last, R=$('pResult');
     if(L&&L.n!==seenN){
       seenN=L.n; R.classList.remove('hide');
