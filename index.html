@@ -239,7 +239,7 @@ kbd{background:#24408f;border-radius:5px;padding:1px 6px;font:12px Inter,sans-se
     <div id="pStatus">Waiting for the host…</div>
     <div id="pResult" class="hide"></div>
     <div id="pAns" class="hide">
-      <button id="micBtn">● Tap and say your answer</button>
+      <button id="micBtn">● Tap to turn on the mic</button>
       <div id="pHeard"></div>
       <form id="typeForm"><input id="typeIn" placeholder="Or type your answer" maxlength="60" autocomplete="off"><button class="gold">Send</button></form>
     </div>
@@ -589,7 +589,7 @@ function startHost(){
   }
 
   /* --- buzzers --- */
-  function bstate(){return {type:'state',title:cfg.title,teams:cfg.teams,armed:B.armed,first:B.order[0]||null,order:B.order.map(o=>o.id),mic:G.done||busy||pending?{mode:'none'}:{mode:T.mode,team:T.team,pid:T.pid},last,turn:turnText()}}
+  function bstate(){return {type:'state',title:cfg.title,teams:cfg.teams,armed:B.armed,first:B.order[0]||null,order:B.order.map(o=>o.id),mic:G.done?{mode:'none'}:{mode:T.mode,team:T.team,pid:T.pid},hold:!!(busy||pending),last,turn:turnText()}}
   function broadcast(){const m=bstate();conns.forEach(c=>{try{c.conn.open&&c.conn.send(m)}catch(e){}})}
   function renderBuzz(){
     const f=B.order[0], el=$('banner');
@@ -764,7 +764,7 @@ function startPlayer(hostId){
       conn.on('open',()=>{$('pConn').textContent='Connected to the board.';if(joined)hello()});
       conn.on('data',d=>{
         if(d&&d.type==='state'){st=d;render()}
-        if(d&&d.type==='ack'){clearTimeout(ackT);if(!d.ok){$('pAns').classList.remove('hide');$('pHeard').textContent=d.msg||'Try again.';render()}}
+        if(d&&d.type==='ack'){clearTimeout(ackT);awaiting=false;if(!d.ok){$('pHeard').textContent=d.msg||'Try again.'}render()}
       });
       conn.on('close',retry);
     });
@@ -786,10 +786,12 @@ function startPlayer(hostId){
     b.classList.toggle('locked',!canBuzz);
     const mic=st.mic||{mode:'none'};
     const myTurn=mic.mode!=='none'&&(mic.pid?mic.pid===myId:mic.team===me.team);
-    $('pAns').classList.toggle('hide',!myTurn);
+    $('pAns').classList.toggle('hide',!myTurn&&!listening);
+    $('typeForm').classList.toggle('hide',!myTurn);
     b.classList.toggle('hide',mic.mode==='control'||mic.mode==='steal');
-    if(!myTurn&&listening) stopMic();
-    if(myTurn) $('pStatus').textContent=mic.mode==='steal'?'Steal! Your team gets one answer.':mic.mode==='faceoff'?(mic.pid?"You're first! Say your answer.":'Your team gets one answer!'):'Your team has control. Say an answer!';
+    $('micBtn').disabled=false;
+    if(myTurn&&(st.hold||awaiting)) $('pStatus').textContent='Survey says…';
+    else if(myTurn) $('pStatus').textContent=mic.mode==='steal'?'Steal! Your team gets one answer.':mic.mode==='faceoff'?(mic.pid?"You're first! Say your answer.":'Your team gets one answer!'):'Your team has control. Say an answer!';
     else if(mic.mode!=='none') $('pStatus').textContent=st.turn||'';
     else if(f && f.id===myId){$('pStatus').textContent="You're first!";}
     else if(f){const pos=st.order.indexOf(myId);$('pStatus').textContent=`${f.name} (${st.teams[f.team]}) was first`+(pos>0?` · you were #${pos+1}`:'');}
@@ -810,59 +812,64 @@ function startPlayer(hostId){
   let seenN=0, rTimer=null, listening=false;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){$('micBtn').classList.add('hide');$('typeIn').placeholder='Type your answer'}
-  let alts=[];
+  let alts=[], awaiting=false, offT=null;
+  function curTurn(){if(!st||!joined)return false;const mic=st.mic||{mode:'none'},id=peer&&peer.id;return mic.mode!=='none'&&(mic.pid?mic.pid===id:mic.team===me.team)}
   function sendAnswer(texts){
     texts=texts.map(t=>String(t).trim()).filter(Boolean);
     if(!texts.length){$('pHeard').textContent='Say or type an answer first.';return}
     if(!conn||!conn.open){$('pHeard').textContent='Not connected to the board. Reconnecting… try again in a moment.';retry();return}
-    conn.send({type:'answer',texts});
+    conn.send({type:'answer',texts}); awaiting=true;
     $('pHeard').textContent=`Sent: "${texts[0]}"`; $('typeIn').value=''; alts=[];
-    $('pAns').classList.add('hide'); $('pStatus').textContent='Survey says…';
-    clearTimeout(ackT); ackT=setTimeout(()=>{$('pAns').classList.remove('hide');$('pHeard').textContent='The board didn’t answer. Check it is still open and try again.'},6000);
+    $('pStatus').textContent='Survey says…';
+    clearTimeout(ackT); ackT=setTimeout(()=>{awaiting=false;$('pHeard').textContent='The board didn’t answer. Check it is still open and try again.'},6000);
   }
   let ackT=null;
-  function micUI(on){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').textContent=on?'Listening… tap when done':'● Tap and say your answer'}
-  /* A fresh recognizer per answer; each one ignores events once it is no longer the current one
-     (phones can deliver a finished session's "end" late, which used to switch off the next answer). */
-  let rec=null, cur=null, micT=null;
+  function micUI(on){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').textContent=on?'● Mic on: just say answers (tap to stop)':'● Tap to turn on the mic'}
+  micUI(false);
+  /* One continuous listening session for the whole turn: iPhones often refuse to restart speech
+     recognition on the same page, so the mic stays on and every finished phrase becomes an answer. */
+  let rec=null, cur=null;
+  function onPhrase(texts){
+    const t=texts[0];
+    if(!curTurn()){$('pHeard').textContent=`Heard "${t}" (not your team's turn, so it wasn't sent).`;return}
+    if(st.hold||awaiting){$('pHeard').textContent=`Heard "${t}". Wait for the board, then say it again.`;return}
+    sendAnswer(texts);
+  }
   function startMic(tries=0){
-    try{ac&&ac.state==='running'&&ac.suspend()}catch(_){}            // free the phone's audio for the mic
+    try{ac&&ac.state==='running'&&ac.suspend()}catch(_){}
     const old=rec; rec=null; if(old){try{old.abort()}catch(_){}}
-    const r=new SR(), c={done:false,heard:'',err:'',started:Date.now()}; rec=r; cur=c;
-    const mine=()=>rec===r&&cur===c;
-    r.lang=navigator.language||'en-US'; r.interimResults=true; r.maxAlternatives=3; r.continuous=false;
-    r.onstart=()=>{if(!mine())return;c.started=Date.now();clearTimeout(micT);micT=setTimeout(()=>{if(mine()&&!c.heard){try{r.stop()}catch(_){}}},9000)};
+    const r=new SR(), c={done:{},heard:false,audio:false,err:'',started:Date.now()}; rec=r; cur=c;
+    const mine=()=>rec===r;
+    r.lang=navigator.language||'en-US'; r.interimResults=true; r.maxAlternatives=3; r.continuous=true;
+    r.onaudiostart=()=>{if(mine())c.audio=true};
     r.onresult=e=>{
-      if(!mine()||c.done) return;
-      c.heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();
-      const res=e.results[e.results.length-1];
-      $('typeIn').value=c.heard; alts=[...res].map(x=>x.transcript);
-      $('pHeard').textContent='Heard: '+c.heard;
-      if(res.isFinal){c.done=true;rec=null;cur=null;micUI(false);clearTimeout(micT);sendAnswer([c.heard,...alts.slice(1)])}
+      if(!mine()) return;
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res=e.results[i], t=res[0].transcript.trim();
+        if(res.isFinal){ if(!c.done[i]&&t){c.done[i]=1;c.heard=true;onPhrase([...res].map(x=>x.transcript.trim()))} }
+        else interim+=(interim?' ':'')+t;
+      }
+      if(interim){c.heard=true;$('pHeard').textContent='Hearing: '+interim;$('typeIn').value=interim}
     };
     r.onerror=e=>{if(mine()&&e.error!=='aborted')c.err=e.error};
     r.onend=()=>{
       if(!mine()) return;
-      rec=null; cur=null; micUI(false); clearTimeout(micT);
-      if(c.done) return;
+      rec=null; micUI(false);
       const secs=((Date.now()-c.started)/1000).toFixed(1);
-      $('pHeard').textContent=c.err==='not-allowed'||c.err==='service-not-allowed'?'Microphone blocked. Allow it for this site in your phone settings, or type your answer.'
-        :c.heard?'Heard: '+c.heard+'. Tap Send.'
-        :c.err==='no-speech'?"Didn't hear anything. Tap and try again."
-        :`Didn't catch that (${c.err||'mic stopped after '+secs+'s'}). Tap and try again, or type.`;
+      if(c.err==='not-allowed'||c.err==='service-not-allowed') $('pHeard').textContent='Microphone blocked. In iPhone Settings > Safari > Microphone, allow it, then reload. Or type your answer.';
+      else if(!c.heard) $('pHeard').textContent=`Mic turned off without hearing anything (${c.err||(c.audio?'no speech':'no audio')}, ${secs}s). Reload this page and tap the mic once, or type.`;
+      else $('pHeard').textContent="Mic turned off. Tap to turn it back on. If it won't come back, reload this page.";
     };
-    $('pHeard').textContent=''; $('typeIn').value=''; alts=[];
+    $('pHeard').textContent='Mic on. Say your answer.'; $('typeIn').value=''; alts=[];
     try{r.start();micUI(true)}
-    catch(e){rec=null;cur=null;micUI(false);
-      if(tries<3) setTimeout(()=>startMic(tries+1),400);          // previous session still closing: retry
-      else $('pHeard').textContent='Could not start the microphone ('+(e.name||'error')+'). Type your answer instead.'}
+    catch(e){rec=null;micUI(false);
+      if(tries<3) setTimeout(()=>startMic(tries+1),400);
+      else $('pHeard').textContent='Could not start the microphone ('+(e.name||'error')+'). Reload this page, or type your answer.'}
   }
-  function stopMic(){const r=rec;rec=null;cur=null;micUI(false);clearTimeout(micT);if(r){try{r.abort()}catch(_){}}}
-  $('micBtn').onclick=()=>{
-    if(listening&&rec){try{rec.stop()}catch(_){}return}
-    startMic();
-  };
-  $('typeForm').addEventListener('submit',e=>{e.preventDefault();if(rec)stopMic();const v=$('typeIn').value.trim();sendAnswer(v&&alts[0]&&alts[0].trim()===v?[v,...alts.slice(1)]:[v])});
+  function stopMic(){const r=rec;rec=null;micUI(false);if(r){try{r.stop()}catch(_){}}}
+  $('micBtn').onclick=()=>{ if(listening&&rec) stopMic(); else startMic(); };
+  $('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value.trim();sendAnswer(v&&alts[0]&&alts[0].trim()===v?[v,...alts.slice(1)]:[v])});
   $('pGo').onclick=()=>{
     const n=$('pName').value.trim(); if(!n){$('pName').focus();return}
     me.name=n; me.team=team; store.set('feud.me',me); joined=true;
@@ -875,7 +882,8 @@ function startPlayer(hostId){
     e.preventDefault();
     if(!st||!st.armed||$('bigBuzz').classList.contains('locked')) return;
     try{navigator.vibrate&&navigator.vibrate(120)}catch(_){}
-    sBuzz(me.team); conn&&conn.open&&conn.send({type:'buzz'});
+    if(!listening) sBuzz(me.team);   // playing sound can cut off the iPhone mic
+    conn&&conn.open&&conn.send({type:'buzz'});
     $('bigBuzz').classList.add('locked'); $('pStatus').textContent='Buzzed!';
   };
   $('bigBuzz').addEventListener('pointerdown',press);
