@@ -140,6 +140,7 @@ kbd{background:#24408f;border-radius:5px;padding:1px 6px;font:12px Inter,sans-se
         <button class="gold hide" id="okBtn">Correct</button><button class="red hide" id="noBtn">Wrong</button>
         <button class="ghost" id="undoBtn" disabled>Undo last call</button>
         <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoJ" style="width:20px;height:20px"> Auto-judge answers</label>
+        <label class="small" style="display:flex;gap:8px;align-items:center" title="Off: the buzz-in answer decides control. On: if it isn't the top answer, the other team gets a chance to beat it."><input type="checkbox" id="tvR" style="width:20px;height:20px"> TV face-off rules</label>
       </div>
     </div>
     <div>
@@ -446,7 +447,7 @@ function startHost(){
     const r=R();
     [0,1].forEach(t=>{
       $('tn'+t).textContent=cfg.teams[t]; $('ts'+t).textContent=G.scores[t];
-      $('award'+t).textContent='Award to '+cfg.teams[t]; $('ctl'+t).textContent=cfg.teams[t]+' has control';
+      $('award'+t).textContent='Award to '+cfg.teams[t]; $('ctl'+t).textContent='Open mic: '+cfg.teams[t];
       $('team'+t).classList.toggle('ctl',G.ctl===t);
     });
     $('bankV').textContent=G.bank;
@@ -476,6 +477,7 @@ function startHost(){
 
   /* --- spoken-answer turns & judging --- */
   const T={mode:'none',team:null,pid:null,fo:null}; // mode: none | faceoff | control | steal
+  let tvRules=store.get('feud.tv',false); $('tvR').checked=tvRules; $('tvR').onchange=()=>{tvRules=$('tvR').checked;store.set('feud.tv',tvRules)};
   let auto=store.get('feud.auto',true), last=null, pending=null, undo=null, busy=false, lastN=0;
   $('autoJ').checked=auto; $('autoJ').onchange=()=>{auto=$('autoJ').checked;store.set('feud.auto',auto)};
   function setTurn(mode,team,pid=null){T.mode=mode;T.team=team;T.pid=pid;if(mode!=='faceoff')T.fo=null}
@@ -484,7 +486,7 @@ function startHost(){
     const n=t=>cfg.teams[t];
     if(G.done) return 'Round over. Go to the next round when ready.';
     if(T.mode==='faceoff') return T.pid?`Face-off: ${(conns.get(T.pid)||{}).name||'buzzer'} answers first`:`Face-off: ${n(T.team)} gets one answer`;
-    if(T.mode==='control') return `${n(T.team)} has control: any ${n(T.team)} phone can answer`;
+    if(T.mode==='control') return `Mic open for ${n(T.team)}: any ${n(T.team)} phone can answer (${3-G.strikes} strike${3-G.strikes===1?'':'s'} left)`;
     if(T.mode==='steal') return `${n(T.team)} can steal with one answer`;
     return 'Open the buzzers to start the face-off.';
   }
@@ -518,6 +520,10 @@ function startHost(){
     const idx=ok?p.idx:-1, already=idx>=0&&G.open.includes(idx), hit=idx>=0&&!already, t=p.team, o=1-t, n=x=>cfg.teams[x];
     let msg='';
     if(already) msg=`${r.answers[idx].t} is already on the board. Try again.`;
+    else if(T.mode==='faceoff'&&!tvRules){
+      if(hit){reveal(idx);setControl(t);msg=`${n(t)} has control. Mic is open for more answers!`}
+      else{flashX();setControl(o);msg=`Not on the board. ${n(o)} takes control. Mic is open!`}
+    }
     else if(T.mode==='faceoff'){
       if(hit) reveal(idx); else flashX();
       const mine=hit?idx:99;
