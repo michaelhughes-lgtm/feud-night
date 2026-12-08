@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feud Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: game-show night, loud and warm. IDEA: the lit answer board on a TV set.
+   PICTURE: the 8-slot board itself. COLOUR: deep stage blue, gold trim, team red/teal.
+   TYPE: Anton for board + numbers, Inter for controls. LAYOUT: scores, question, board, controls, buzz panel. */
+:root{--bg:#06123a;--panel:#0b1f5c;--tile:#1446b8;--tile2:#0d2f86;--gold:#f6c343;--ink:#fff;--muted:#a9b8e6;--t0:#e8434b;--t1:#18b6a4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d3f9e 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:#24408f;color:#fff;font-weight:700}
+button:hover{filter:brightness(1.15)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.gold{background:var(--gold);color:#1b1300}button.red{background:#c62f37}button.ghost{background:transparent;border:2px solid #3a59b0}
+input,textarea{font:16px Inter,sans-serif;background:#081a4d;color:#fff;border:2px solid #3a59b0;border-radius:10px;padding:10px 12px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= HOST ================= -->
+<style>
+#host{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.logo{font:44px/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:var(--gold);text-shadow:0 3px 0 #8a5a00,0 0 24px #f6c34355}
+.top .btns{display:flex;flex-wrap:wrap;gap:8px}
+.scores{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin:16px 0 10px}
+.team{border-radius:16px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border:3px solid transparent;transition:border-color .2s,box-shadow .2s}
+.team.t0{background:linear-gradient(#f0525a,#a92129)}.team.t1{background:linear-gradient(#23c9b6,#0b7f73)}
+.team.ctl{border-color:var(--gold);box-shadow:0 0 22px #f6c34388}
+.team .nm{font-weight:800;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .sc{font:52px/1 Anton,sans-serif}
+.bank{background:#000c;border:3px solid var(--gold);border-radius:16px;padding:6px 22px;text-align:center;min-width:130px}
+.bank b{display:block;font:52px/1 Anton,sans-serif;color:var(--gold)}.bank span{font-size:13px;color:var(--muted)}
+.q{text-align:center;font-size:clamp(20px,2.6vw,32px);font-weight:800;text-wrap:balance;margin:8px auto 14px;max-width:1000px;min-height:1.3em}
+.frame{position:relative;background:linear-gradient(#f9d56b,#b8860b);padding:10px;border-radius:22px;box-shadow:0 20px 60px #000a}
+.board{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,1fr);gap:8px;background:#04103a;border-radius:14px;padding:10px}
+.slot{perspective:900px;height:clamp(58px,8vw,84px)}
+.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.4,.5,1);cursor:pointer}
+.slot.open .card{transform:rotateX(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;display:flex;align-items:center;border:2px solid #6f9bff55}
+.front{background:linear-gradient(var(--tile),var(--tile2));justify-content:center}
+.front i{font:normal clamp(26px,3.4vw,40px)/1 Anton,sans-serif;background:#04103a;color:#fff;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center;border:2px solid #6f9bff}
+.back{background:linear-gradient(#2f6af0,#1440b0);transform:rotateX(180deg);justify-content:space-between;padding:0 6px 0 18px}
+.back .a{font:clamp(20px,2.6vw,34px)/1.05 Anton,sans-serif;text-transform:uppercase;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back .p{font:clamp(22px,2.8vw,36px)/1 Anton,sans-serif;background:#04103a;border-radius:8px;padding:8px 12px;min-width:2.2em;text-align:center;flex:none}
+.slot.empty .front{background:#0a1d5a}.slot.empty .front i{display:none}.slot.empty .card{cursor:default}
+.xs{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:3vw;pointer-events:none}
+.xs span{font:clamp(140px,20vw,260px)/1 Anton,sans-serif;color:#ff2a2a;text-shadow:0 0 30px #f00,0 6px 0 #600;animation:xin .25s ease-out}
+@keyframes xin{from{transform:scale(2.4);opacity:0}}
+.strikes{display:flex;gap:6px;justify-content:center;margin-top:10px;min-height:34px}
+.strikes span{font:30px/1 Anton,sans-serif;color:#ff3b3b;background:#000a;border-radius:8px;padding:2px 12px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.ctrls .sep{width:1px;background:#3a59b0;margin:0 4px}
+.b0{background:var(--t0)}.b1{background:var(--t1)}
+.buzz{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;background:#0008;border:2px solid #24408f;border-radius:16px;padding:14px}
+.banner{border-radius:12px;padding:14px;text-align:center;font-weight:800;font-size:22px;background:#13245e;min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.banner.armed{background:#14532d;animation:pulse 1s infinite alternate}.banner.f0{background:var(--t0)}.banner.f1{background:var(--t1)}
+.banner big{font:40px/1.1 Anton,sans-serif;display:block}
+@keyframes pulse{to{background:#1f7a43}}
+.order{margin:10px 0 0;padding-left:22px;color:var(--muted);font-size:15px}
+.turn{margin-top:12px;font-weight:800;font-size:17px;color:var(--gold)}
+.heard{margin-top:6px;background:#081a4d;border-radius:10px;padding:10px 12px;font-size:15px;color:var(--muted);min-height:44px}
+.heard q{color:#fff;font-weight:700}.heard .ok{color:#7cf2a8;font-weight:800}.heard .no{color:#ff7a7a;font-weight:800}
+button:disabled{opacity:.4;cursor:default}
+.players{font-size:14px;color:var(--muted)}.players b{color:#fff}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;margin:3px 4px 0 0;font-weight:700;color:#fff;font-size:13px}
+.keys{font-size:13px;color:var(--muted);margin-top:10px}
+kbd{background:#24408f;border-radius:5px;padding:1px 6px;font:12px Inter,sans-serif;color:#fff}
+.modal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:20;padding:16px}
+.dlg{background:var(--panel);border:3px solid var(--gold);border-radius:18px;padding:22px;width:min(760px,100%);max-height:92vh;overflow:auto}
+.dlg h2{margin:0 0 10px;font:30px/1.1 Anton,sans-serif;color:var(--gold);letter-spacing:.02em}
+.qrwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+#qr{background:#fff;padding:14px;border-radius:12px;width:max-content}
+#qr img,#qr canvas{display:block;width:260px;height:260px}
+.url{word-break:break-all;font-size:14px;background:#081a4d;padding:8px 10px;border-radius:8px;margin:8px 0}
+.warn{background:#5a1d00;border:2px solid #ff8a3d;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#qtext{min-height:340px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.small{font-size:13px;color:var(--muted)}
+@media(max-width:760px){.buzz,.qrwrap{grid-template-columns:1fr}.scores{grid-template-columns:1fr 1fr}.bank{grid-column:1/-1;order:-1}.logo{font-size:34px}#qr img,#qr canvas{width:200px;height:200px}}
+@media(max-width:520px){.board{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none}.team .sc{font-size:38px}}
+</style>
+<div id="host" class="hide">
+  <div class="top">
+    <div><div class="logo" id="gameTitle">FEUD NIGHT</div><div class="gname" id="gameName"></div></div>
+    <div class="btns">
+      <button class="gold" id="openQr">Phone buzzers</button>
+      <button id="openGames">Choose game</button>
+      <button id="openEdit">Edit questions</button>
+      <button class="ghost" id="newGame">New game</button>
+    </div>
+  </div>
+
+  <div class="scores">
+    <div class="team t0" id="team0"><span class="nm" id="tn0">Team 1</span><span class="sc" id="ts0">0</span></div>
+    <div class="bank"><span id="roundLbl">Round 1</span><b id="bankV">0</b><span id="multLbl">Single points</span></div>
+    <div class="team t1" id="team1"><span class="nm" id="tn1">Team 2</span><span class="sc" id="ts1">0</span></div>
+  </div>
+
+  <div class="q" id="qText"></div>
+  <div class="frame">
+    <div class="board" id="board"></div>
+    <div class="xs" id="xs"></div>
+  </div>
+  <div class="strikes" id="strikes"></div>
+
+  <div class="ctrls">
+    <button class="red" id="strikeBtn">✕ Strike</button>
+    <button class="ghost" id="clearStrikes">Clear strikes</button>
+    <span class="sep"></span>
+    <button class="b0" id="award0">Award to Team 1</button>
+    <button class="b1" id="award1">Award to Team 2</button>
+    <span class="sep"></span>
+    <button class="ghost" id="revealAll">Reveal rest</button>
+    <button class="ghost" id="prevR">◀ Prev</button>
+    <button class="gold" id="nextR">Next round ▶</button>
+  </div>
+
+  <div class="buzz">
+    <div>
+      <div class="banner" id="banner">Buzzers locked</div>
+      <div class="row">
+        <button class="gold" id="armBtn">Open buzzers</button>
+        <button class="ghost" id="lockBtn">Lock</button>
+        <button class="ghost" id="ctl0">Team 1 has control</button>
+        <button class="ghost" id="ctl1">Team 2 has control</button>
+      </div>
+      <ol class="order" id="order"></ol>
+      <div class="turn" id="turnLbl"></div>
+      <div class="heard" id="heard">Spoken answers from phones show up here.</div>
+      <div class="row">
+        <button class="gold hide" id="okBtn">Correct</button><button class="red hide" id="noBtn">Wrong</button>
+        <button class="ghost" id="undoBtn" disabled>Undo last call</button>
+        <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoJ" style="width:20px;height:20px"> Auto-judge answers</label>
+      </div>
+    </div>
+    <div>
+      <div class="players" id="players">No phones connected yet. Tap <b>Phone buzzers</b> to show the QR code.</div>
+      <div class="keys">Keyboard: <kbd>Space</kbd> open/reset buzzers · <kbd>Q</kbd>/<kbd>P</kbd> local buzz for Team 1/2 · <kbd>1</kbd>–<kbd>8</kbd> reveal · <kbd>X</kbd> strike</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hide" id="qrModal"><div class="dlg">
+  <h2>Scan to join your team</h2>
+  <div id="fileWarn" class="warn hide">This page is open from a file on this computer, so phones can't load it. Put it on a web host (see the notes) and open it from there, then the QR code will work.</div>
+  <div class="qrwrap">
+    <div id="qr"></div>
+    <div>
+      <p style="margin-top:0">Players scan with their phone camera, type a name and pick a team. Keep this board open while you play.</p>
+      <div class="url" id="joinUrl">Connecting…</div>
+      <div class="small" id="peerStatus">Starting buzzer server…</div>
+      <div class="row"><button id="copyUrl">Copy link</button><button class="gold" id="closeQr">Done</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal hide" id="editModal"><div class="dlg">
+  <h2 id="editHead">Questions &amp; teams</h2>
+  <label style="display:block;margin-bottom:10px">Game name<input id="inName" maxlength="40"></label>
+  <div class="two">
+    <label>Team 1 name<input id="in0" maxlength="20"></label>
+    <label>Team 2 name<input id="in1" maxlength="20"></label>
+  </div>
+  <label style="display:block;margin-top:10px">Game title<input id="inTitle" maxlength="30"></label>
+  <p class="small">One round per block, with a blank line between rounds. The first line is the question (add <b>| x2</b> or <b>| x3</b> for double or triple points). Then up to 8 lines of <b>Answer, points</b>, highest first.</p>
+  <textarea id="qtext" spellcheck="false"></textarea>
+  <div class="small" id="parseMsg"></div>
+  <div class="small" id="editNote"></div>
+  <div class="row"><button class="gold" id="saveEdit">Save &amp; play</button><button class="ghost" id="cancelEdit">Cancel</button><button class="red hide" id="delGame">Delete this game</button></div>
+</div></div>
+
+<div class="modal hide" id="gamesModal"><div class="dlg" style="width:min(1000px,100%)">
+  <h2>Choose a game</h2>
+  <p class="small" style="margin-top:0">Each game is a set of survey rounds; the last rounds are worth double and triple points. Picking a game starts it from round 1 (team names stay).</p>
+  <div class="glist" id="gList"></div>
+  <h3 class="gh">My games</h3>
+  <div class="glist" id="myList"></div>
+  <div class="row"><button class="gold" id="newCustom">+ Make my own game</button><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="shuf" style="width:20px;height:20px"> Shuffle round order</label><button class="ghost" id="closeGames">Close</button></div>
+  <p class="small">Survey answers come from CollegeTransitions, PrepScholar, Science of People and A Subtle Revelry. Point values are the survey counts those sites list.</p>
+</div></div>
+<style>
+.gname{color:var(--muted);font-weight:700;font-size:14px;margin-top:4px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.gcard{background:#081a4d;border:2px solid #3a59b0;border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:0;height:auto;font-weight:500}
+.gcard b{font:22px/1.1 Anton,sans-serif;color:#fff;letter-spacing:.02em}.gcard.cur{border-color:var(--gold);box-shadow:0 0 16px #f6c34366}
+.gcard span{font-size:14px;color:var(--muted)}.gcard em{font-style:normal;font-size:12px;color:var(--gold)}
+.gh{font:22px Anton,sans-serif;color:var(--gold);margin:18px 0 8px;letter-spacing:.02em}
+</style>
+
+<!-- ================= PLAYER (phone) ================= -->
+<style>
+#player{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:18px;text-align:center}
+#player .logo{font-size:38px}
+.pform{width:min(420px,100%);display:grid;gap:12px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{min-height:72px;font-size:18px;opacity:.55;border:3px solid transparent}
+.pick button.on{opacity:1;border-color:#fff}
+#bigBuzz{width:min(78vw,340px);aspect-ratio:1;border-radius:50%;font:clamp(48px,14vw,72px)/1 Anton,sans-serif;letter-spacing:.03em;border:10px solid #ffffff44;box-shadow:0 14px 0 #0006,0 0 50px #0008;transition:transform .08s,filter .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+#bigBuzz:active{transform:translateY(8px);box-shadow:0 6px 0 #0006}
+#bigBuzz.locked{filter:grayscale(.85) brightness(.6)}
+#pStatus{font-size:22px;font-weight:800;min-height:2.6em;text-wrap:balance}
+#pSub{color:var(--muted);font-size:15px}
+#pAns{width:min(420px,100%);display:grid;gap:10px}
+#micBtn{min-height:96px;font-size:22px;border-radius:20px;background:var(--gold);color:#1b1300}
+#micBtn.on{background:#e8434b;color:#fff;animation:pulse2 .8s infinite alternate}
+@keyframes pulse2{to{filter:brightness(1.3)}}
+#pHeard{min-height:1.4em;font-size:18px;font-weight:700}
+#typeForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#pResult{font:30px/1.1 Anton,sans-serif;letter-spacing:.02em;padding:12px 20px;border-radius:14px;width:min(420px,100%)}
+#pResult.ok{background:#14532d}#pResult.no{background:#8b1d24}#pResult.info{background:#24408f;font:700 18px Inter,sans-serif}
+</style>
+<div id="player" class="hide">
+  <div class="logo" id="pTitle">FEUD NIGHT</div>
+  <div class="pform" id="pJoin">
+    <input id="pName" placeholder="Your name" maxlength="18" autocomplete="nickname">
+    <div class="pick"><button class="b0" id="pk0">Team 1</button><button class="b1" id="pk1">Team 2</button></div>
+    <button class="gold" id="pGo" style="min-height:56px;font-size:20px">Join game</button>
+    <div class="small" id="pConn">Connecting to the game board…</div>
+  </div>
+  <div id="pPlay" class="hide" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+    <div id="pStatus">Waiting for the host…</div>
+    <div id="pResult" class="hide"></div>
+    <div id="pAns" class="hide">
+      <button id="micBtn">● Tap and say your answer</button>
+      <div id="pHeard"></div>
+      <form id="typeForm"><input id="typeIn" placeholder="Or type your answer" maxlength="60" autocomplete="off"><button class="gold">Send</button></form>
+    </div>
+    <button id="bigBuzz" class="locked">BUZZ</button>
+    <div id="pSub"></div>
+    <button class="ghost" id="pSwitch" style="min-height:36px;font-size:13px">Change name or team</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- sound ---------- */
+let ac;
+function tone(freq, dur, type='sine', vol=.25, when=0){
+  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime+when, o=ac.createOscillator(), g=ac.createGain();
+    o.type=type; o.frequency.setValueAtTime(freq,t); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sDing=()=>{tone(880,.5,'triangle',.3);tone(1320,.7,'triangle',.25,.12)};
+const sStrike=()=>{tone(110,.9,'sawtooth',.35);tone(116,.9,'square',.15)};
+const sBuzz=t=>{tone(t?660:520,.35,'square',.2);tone(t?990:780,.3,'square',.12,.08)};
+
+/* Survey sets gathered from: CollegeTransitions (101 classroom-friendly questions), PrepScholar (36 questions),
+   Science of People (150 questions by category), A Subtle Revelry (Christmas). Format: "Question|multiplier|Answer pts;Answer pts" */
+const SRC={ct:'CollegeTransitions',ps:'PrepScholar',sp:'Science of People',sr:'A Subtle Revelry'};
+const RAW=[
+ {id:'classic',name:'Classic Game Night',desc:'Everyday survey questions for mixed ages.',src:'ps sp',r:[
+  'Name something you never leave home without|1|Phone 30;Keys 24;Money 19;Backpack 13;Shoes 9',
+  'Name a top reason people are late to work|1|Traffic 30;Hit snooze too many times 25;Car trouble 19;Bad weather 13;Family obligations 10',
+  'Name something you might put in your coffee|1|Sugar 26;Cream 25;Ice 18;Syrup 15;Nothing 10',
+  'Name something people often run out of at home|1|Milk 30;Toilet paper 29;Bread 18;Eggs 13;Hand soap 10',
+  'Name something guests do at a wedding reception|1|Dance 30;Eat 25;Drink 20;Clap 15;Take pictures 10',
+  'Name a food that often goes bad before you eat it|2|Avocado 28;Banana 25;Fresh berries 23;Lettuce 15;Mushrooms 8',
+  'Name a way people communicated before texting|2|Phone calls 30;Pager 24;Letters 20;Telegram 13;Carrier pigeon 10',
+  'Name a chore people hate|3|Taking out the trash 30;Folding laundry 21;Emptying the dishwasher 20;Cleaning the bathroom 17;Vacuuming 10',
+  'Name something that only happens every few years|3|Eclipse 27;Presidential election 25;Leap year 21;Olympics 15;World Cup 7']},
+ {id:'christmas',name:'Christmas Party',desc:'Santa, carols, eggnog and holiday chaos.',src:'sr sp ct',r:[
+  'Name something people decorate|1|Christmas tree 45;House / rooms 27;A cake 19;Easter eggs 7',
+  'Name a popular drink at Christmas time|1|Eggnog 40;Mulled wine 24;Spiced cider 17;Wine 10;Mimosa 9',
+  'Name another name for Santa|1|St. Nick 60;Kris Kringle 29;Father Christmas 11',
+  'Name something people do on Christmas Day|1|Open gifts 70;Eat 10;Go to church 8;Sleep 7;See family 4',
+  'Name something you\'d find at the North Pole|1|Santa 50;Snow 20;Elves 15;Toys 10;Candy canes 5',
+  'Name a yard decoration you see at Christmas|1|Lights 35;Santa 28;Snowman 17;Reindeer 10;Tree 7',
+  'Besides turkey, name something crucial for Christmas dinner|2|Potatoes 38;Stuffing 20;Ham 15;Drinks 13;Cranberry sauce 9;Vegetables 3',
+  'Name the family member hardest to shop for|2|Mom 36;Dad 24;Spouse / partner 16;Grandparent 8;Child 5',
+  'Name a popular Christmas carol or song|3|We Wish You a Merry Christmas 31;Jingle Bells 18;Frosty the Snowman 18;Silent Night 10;Joy to the World 8;Holly Jolly Christmas 7;Santa Claus Is Comin\' to Town 7',
+  'Name something your house is full of after Christmas|3|Presents 34;Wrapping paper 31;Food 15;Pine needles 6;Boxes 5;People 4']},
+ {id:'kids',name:'Kids & Classroom',desc:'School-safe questions for elementary and middle school.',src:'ct ps sp',r:[
+  'Name something you find at the beach|1|Sand 35;Sunbathers 25;Shells 15;Seagulls 15;Waves 10',
+  'Name the best recess game|1|Four square 55;Tag 20;Basketball 10;Hopscotch 10;Hide-and-seek 5',
+  'Name something a dog does|1|Bark 29;Scratch 25;Lick 21;Roll over 16;Play fetch 8',
+  'Name things that come in pairs|1|Shoes 24;Socks 22;Feet 20;Hands 17;Eyes 13',
+  'Name something you can find in outer space|1|The sun 25;The moon 24;Stars 20;Planets 17;Spaceships 14',
+  'Name the best school lunch|1|Pizza 44;Chicken nuggets 20;Chicken sandwich 16;Quesadilla 13;Tacos 7',
+  'Name the last thing you do before leaving for school|2|Put on shoes 29;Brush teeth 25;Eat breakfast 21;Put on coat 16;Put on backpack 8',
+  'Name a place you have to go but don\'t want to|2|Dentist 33;Doctor 31;School 16;Church 14;Practice 6',
+  'Name a dinosaur you wouldn\'t want to meet|3|T-Rex 33;Velociraptor 27;Pterodactyl 18;Triceratops 12;Dilophosaurus 11',
+  'Name a reason for a day off school|3|Holiday 38;Snow day 27;Sick 26;Teacher conference 4;Vacation 3']},
+ {id:'teens',name:'Teens & High School',desc:'Phones, prom, sleeping in and borrowing the car.',src:'ct ps sp',r:[
+  'Name something high schoolers look forward to|1|Prom 30;College 24;Driving 20;Staying out late 13;Turning 18 10',
+  'Name something you do after taking a selfie|1|Delete it and retake 24;Add a filter 18;Post to your story 14;Send to a friend 12;Make a post 10',
+  'Name a reason you might not respond to a text|1|Forgot 26;Busy 24;Haven\'t read it yet 20;Not sure what to say 14;Don\'t want to talk 8',
+  'Name something you do when you wake up|1|Check your phone 27;Hit snooze 20;Go to the bathroom 15;Eat breakfast 12;Get dressed 11',
+  'Name the best hour to sleep in until on the weekend|1|10 AM 24;11 AM 18;Noon 14;9:30 AM 12;8 AM 10',
+  'Name the best time to do homework|2|Right after school 23;Study hall 22;After dinner 16;Late at night 11;First thing in the morning 3',
+  'Name a kids\' game teens and adults still enjoy|2|Hide and seek 31;Twister 23;Candy Land 19;Go Fish 15;Hopscotch 9',
+  'Name a promise teens make when borrowing the car|3|Do chores 29;Drive carefully 27;Fill it up 25;Make curfew 11;Wash it 6',
+  'Name a big teen milestone|3|Driver\'s license 46;Graduation 34;First date 7;Prom 6;College 4']},
+ {id:'sports',name:'Sports & Game Day',desc:'Ballparks, gym class, pools and snacks.',src:'ct sp ps',r:[
+  'Name a place you might eat a hot dog|1|Ballpark 48;Amusement park 30;State / county fair 10;Food truck 10;Concession stand 2',
+  'Name an exercise you do in gym class|1|Jumping jacks 39;Running 27;Push-ups 23;Sit-ups 6;Pull-ups 3',
+  'Name a winter sport|1|Skiing 30;Snowboarding 27;Sledding 20;Snow tubing 14;Indoor soccer 9',
+  'Name a fun thing to do in a pool|1|Cannonball 40;Diving 30;Marco Polo 20;Race 5;Flip underwater 5',
+  'Name playground equipment an adult might get hurt on|1|Monkey bars 35;Slide 28;Swing 27;Merry-go-round 5;Seesaw 3',
+  'Name something kids use for fun but adults use for exercise|2|Bike 48;Ball 24;Jump rope 18;Trampoline 6;Swimming pool 3',
+  'Name an Olympic sport a cow would look funny doing|2|Running 33;Swimming 19;Skiing 15;Long jump 10;Gymnastics 9;Figure skating 8',
+  'Name something that only happens every few years|3|Eclipse 27;Presidential election 25;Leap year 21;Olympics 15;World Cup 7',
+  'Name a salty snack that\'s hard to stop eating|3|Chips 46;Peanuts 20;Popcorn 15;Fries 8;Pretzels 8']},
+ {id:'work',name:'Work & Office Party',desc:'Clock-watching, free food and the office stapler.',src:'sp ct',r:[
+  'Name a place people watch the clock|1|Work 57;School 26;Place of worship 6;Doctor\'s office 5;Airport 3',
+  'Name an item that often has a company logo on it|1|Shirt 40;Hat 38;Jacket 10;Uniform 7;Badge 3',
+  'Name something that makes people hang around the office|1|Free food 54;A TV 14;Drinks 13;Music 9;Childcare 4',
+  'Name a noisy office machine|1|Phone 40;Copier 26;Fax machine 13;Printer 10;Shredder 5',
+  'Besides work, name something you talk about with coworkers|1|Family 44;Relationships 21;Sports 14;Weather 6;TV / movies 5;The weekend 4',
+  'Name something an office thief would regift in a gift exchange|2|Stapler 61;Pens 22;Money 6;Paper 3;Paper clips 3;Computer 3',
+  'Name a job a clumsy person might get fired from|2|Food server 35;Surgeon 28;Construction worker 10;Dancer 6;Acrobat 5;Bartender 5',
+  'Name the thing adults complain about most|3|Work 33;Money 28;Traffic 18;Bills 17;Other people 10',
+  'Name the best holiday gift a boss can give|3|Raise / bonus 55;Days off 22;Free food 8;Gift card 7;Jewelry 4']},
+ {id:'holidays',name:'Thanksgiving & Holidays',desc:'Stretchy pants, canned cranberry and relatives.',src:'sp ps',r:[
+  'Name a beverage served at Thanksgiving|1|Eggnog 55;Wine 16;Champagne 9;Beer 7;Soda 7;Juice 6',
+  'Name something a non-cook gets asked to bring|1|Drinks 25;Salad 20;Dessert 20;Rolls 17;Cranberry sauce 15',
+  'Name the best pants for overeating|1|Sweatpants 38;Stretch pants 35;Jeans 18;Overalls 13;Track pants 3',
+  'Name a Thanksgiving food that comes from a box or can|1|Stuffing 44;Cranberry sauce 31;Corn 16;Yams 8',
+  'Name an animal associated with a holiday|1|Reindeer 36;Turkey 28;Bunny 22;Black cat 4',
+  'Name a holiday associated with candy|2|Halloween 45;Easter 24;Christmas 13;Valentine\'s Day 6',
+  'Name the most stressful holiday|2|Christmas 47;Valentine\'s Day 15;Thanksgiving 13;New Year\'s 12;Halloween 7;4th of July 5',
+  'Name the relative people least want around for the holidays|3|Mother-in-law 53;Aunt 14;Cousin 12;Mom 6;Ex 6;Uncle 2',
+  'Name a topic you don\'t want to discuss at holiday dinner|3|Politics 30;Religion 25;Your love life 19;Finances 14;Parenting advice 9']},
+ {id:'funny',name:'Funny Feud',desc:'Silly questions that get the room laughing.',src:'sp ct',r:[
+  'Name something that came out of your nose when you laughed|1|Snot 48;Milk 32;Water 5;Soda 4;Breath 3',
+  'Name a smell people hate|1|Skunk 37;Rotten eggs 15;Ammonia 8;Onion 8;Garlic 7',
+  'Name a heavy animal you don\'t want in a china shop|1|Bull 47;Elephant 24;Bear 16;Lion 6;Giraffe 5',
+  'Name a cheese with a funny name|1|Mozzarella 28;Limburger 20;Roquefort 11;Muenster 11;Provolone 10;Brie 8;Gorgonzola 3',
+  'Name a coffee flavor at a gourmet dog café|1|Beef 43;Milk-Bone 25;Bacon 13;Chicken 9;Cat 8',
+  'Name a place it\'s embarrassing for your phone to ring|2|Church 39;Funeral 37;Movies 7;Job interview 4;Wedding 4',
+  'Name a word people say to avoid swearing|2|Darn 38;Shoot 29;Dang 15;Fudge 8;Gosh 5',
+  'Name an embarrassing but harmless thing that happens in public|3|Tripping 27;Falling 20;Not making it to the bathroom 15;Mistaking someone for your parent 12;Loud burp 11',
+  'Name the spookiest place in your house|3|Basement 27;Attic 20;Garage 15;Under the bed 12;Shed 11']},
+ {id:'faith',name:'Faith & Bible Night',desc:'Church-group friendly Bible survey questions.',src:'sp',r:[
+  'Name another name for Jesus|1|Son of God 28;Messiah 19;Lamb of God 15;Lord 10;Good Shepherd 7',
+  'Name a plague sent to Egypt|1|Water turned to blood 34;Frogs 16;Death of the firstborn 15;Locusts 10;Flies 8',
+  'Name an animal Noah would struggle to catch two of|1|Elephant 31;Lion / big cats 27;Snake 15;Birds 11;Shark 8;Whale 5',
+  'Name an event held at church|1|Wedding 46;Prayer service 15;Bible study 10;Communion 5;Concert 4',
+  'Name one of Joseph\'s brothers|1|Benjamin 47;Reuben 26;Judah 8;Simeon 8;Levi 5',
+  'Name a Bible villain other than Satan|2|Goliath 28;Pharaoh 19;Nebuchadnezzar 15;King Herod 11;Pontius Pilate 8;Judas 5',
+  'Name an Old Testament prophet|2|Isaiah 20;Jeremiah 17;Elijah 15;Ezekiel 12;Daniel 10',
+  'Name a character in every church Christmas play|3|Jesus 52;Mary 21;Angel 10;Joseph 4;Wise men 3;Donkey 3',
+  'Name a word you often hear after "holy"|3|Spirit 38;Bible 29;Ghost 17;Trinity 5;Land 2']}
+];
+const toText=rs=>rs.map(s=>{const [q,m,a]=s.split('|');return q+(m>1?' | x'+m:'')+'\n'+a.split(';').map(x=>{const i=x.lastIndexOf(' ');return x.slice(0,i)+', '+x.slice(i+1)}).join('\n')}).join('\n\n');
+const PACKS=RAW.map(p=>({id:p.id,name:p.name,desc:p.desc,src:p.src.split(' ').map(k=>SRC[k]).join(', '),text:toText(p.r)}));
+
+function parse(txt){
+  const rounds=[], errs=[];
+  txt.trim().split(/\n\s*\n/).forEach((blk,bi)=>{
+    const lines=blk.split('\n').map(s=>s.trim()).filter(Boolean); if(!lines.length) return;
+    let [q,m]=lines[0].split('|'); const mult=Math.max(1,Math.min(3,parseInt((m||'').replace(/\D/g,''))||1));
+    const answers=lines.slice(1).map(l=>{const i=l.lastIndexOf(',');return i<0?{t:l,p:0}:{t:l.slice(0,i).trim(),p:parseInt(l.slice(i+1))||0}}).sort((a,b)=>b.p-a.p).slice(0,8);
+    if(!answers.length) errs.push(`Round ${bi+1} has no answers.`);
+    rounds.push({q:q.trim(),mult,answers});
+  });
+  return {rounds,errs};
+}
+
+const params=new URLSearchParams(location.search);
+const joinId=params.get('join');
+if(joinId) startPlayer(joinId); else startHost();
+
+/* ===================================================== HOST */
+function startHost(){
+  $('host').classList.remove('hide');
+  let cfg=store.get('feud.cfg',null) || {title:'FEUD NIGHT',teams:['Team 1','Team 2']};
+  let custom=store.get('feud.custom',[]);
+  if(cfg.text&&!cfg.gameId){custom.push({id:'c'+Date.now(),name:'My game',text:cfg.text});cfg.gameId=custom[custom.length-1].id;delete cfg.text;store.set('feud.custom',custom)}
+  const allGames=()=>PACKS.concat(custom);
+  const findGame=id=>allGames().find(g=>g.id===id);
+  let firstRun=!findGame(cfg.gameId);
+  if(firstRun) cfg.gameId=PACKS[0].id;
+  let order=store.get('feud.order',null);
+  function buildRounds(){const r=parse(findGame(cfg.gameId).text).rounds;return order&&order.length===r.length?order.map(i=>r[i]):r}
+  let rounds=buildRounds();
+  let G=store.get('feud.game',null) || fresh();
+  if(G.ri>=rounds.length) G=fresh();
+  function fresh(){return {ri:0,open:[],strikes:0,bank:0,scores:[0,0],done:false,ctl:null}}
+  const B={armed:false,order:[]};
+  const conns=new Map(); // peerId -> {conn,name,team}
+
+  function save(){store.set('feud.game',G)}
+  function R(){return rounds[G.ri]||{q:'Add some questions',answers:[],mult:1}}
+
+  function renderBoard(){
+    const r=R();
+    $('qText').textContent=r.q;
+    $('board').innerHTML=Array.from({length:8},(_,i)=>{
+      const a=r.answers[i]; if(!a) return `<div class="slot empty"><div class="card"><div class="face front"><i></i></div></div></div>`;
+      return `<div class="slot${G.open.includes(i)?' open':''}" data-i="${i}"><div class="card">
+        <div class="face front"><i>${i+1}</i></div>
+        <div class="face back"><span class="a">${esc(a.t)}</span><span class="p">${a.p}</span></div></div></div>`;
+    }).join('');
+    renderScores();
+  }
+  function renderScores(){
+    const r=R();
+    [0,1].forEach(t=>{
+      $('tn'+t).textContent=cfg.teams[t]; $('ts'+t).textContent=G.scores[t];
+      $('award'+t).textContent='Award to '+cfg.teams[t]; $('ctl'+t).textContent=cfg.teams[t]+' has control';
+      $('team'+t).classList.toggle('ctl',G.ctl===t);
+    });
+    $('bankV').textContent=G.bank;
+    $('roundLbl').textContent=`Round ${G.ri+1} of ${rounds.length}`;
+    $('multLbl').textContent=['Single','Double','Triple'][r.mult-1]+' points';
+    $('strikes').innerHTML='<span>✕</span>'.repeat(G.strikes);
+    $('gameTitle').textContent=cfg.title; document.title=cfg.title;
+    const g=findGame(cfg.gameId); $('gameName').textContent=g?g.name:'';
+  }
+  function reveal(i,score=true){
+    const r=R(); if(!r.answers[i]||G.open.includes(i)) return;
+    G.open.push(i); if(score&&!G.done) G.bank+=r.answers[i].p*r.mult;
+    const el=document.querySelector(`.slot[data-i="${i}"]`); if(el) el.classList.add('open');
+    sDing(); renderScores(); save();
+  }
+  function strike(){
+    G.strikes=Math.min(3,G.strikes+1); sStrike();
+    $('xs').innerHTML='<span>✕</span>'.repeat(G.strikes);
+    setTimeout(()=>$('xs').innerHTML='',1300);
+    renderScores(); save();
+  }
+  function award(t){
+    if(G.done&&!G.bank) return;
+    G.scores[t]+=G.bank; G.bank=0; G.done=true; T.mode='none'; T.pid=null; sDing(); renderScores(); save(); renderBuzz();
+  }
+  function flashX(){sStrike();$('xs').innerHTML='<span>✕</span>';setTimeout(()=>$('xs').innerHTML='',1300)}
+
+  /* --- spoken-answer turns & judging --- */
+  const T={mode:'none',team:null,pid:null,fo:null}; // mode: none | faceoff | control | steal
+  let auto=store.get('feud.auto',true), last=null, pending=null, undo=null, busy=false, lastN=0;
+  $('autoJ').checked=auto; $('autoJ').onchange=()=>{auto=$('autoJ').checked;store.set('feud.auto',auto)};
+  function setTurn(mode,team,pid=null){T.mode=mode;T.team=team;T.pid=pid;if(mode!=='faceoff')T.fo=null}
+  function setControl(t){G.ctl=t;setTurn('control',t);renderScores();save();renderBuzz()}
+  function turnText(){
+    const n=t=>cfg.teams[t];
+    if(G.done) return 'Round over. Go to the next round when ready.';
+    if(T.mode==='faceoff') return T.pid?`Face-off: ${(conns.get(T.pid)||{}).name||'buzzer'} answers first`:`Face-off: ${n(T.team)} gets one answer`;
+    if(T.mode==='control') return `${n(T.team)} has control: any ${n(T.team)} phone can answer`;
+    if(T.mode==='steal') return `${n(T.team)} can steal with one answer`;
+    return 'Open the buzzers to start the face-off.';
+  }
+  function canAnswer(id,team){
+    if(G.done||busy) return false;
+    if(T.mode==='faceoff') return T.pid?T.pid===id:T.team===team;
+    return (T.mode==='control'||T.mode==='steal')&&T.team===team;
+  }
+  function onAnswer(id,rec,texts){
+    if(!canAnswer(id,rec.team)||pending) return;
+    const m=matchAnswer(texts);
+    pending={idx:m.idx,team:rec.team,name:rec.name,heard:m.heard};
+    if(auto) judge(m.idx>=0);
+    else{last={n:++lastN,name:rec.name,text:m.heard,ok:null,msg:'Host is checking…'};renderBuzz()}
+  }
+  function judge(ok){
+    if(!pending) return;
+    const p=pending; pending=null; const r=R();
+    undo={G:JSON.parse(JSON.stringify(G)),T:{...T,fo:T.fo&&{...T.fo}}};
+    const idx=ok?p.idx:-1, already=idx>=0&&G.open.includes(idx), hit=idx>=0&&!already, t=p.team, o=1-t, n=x=>cfg.teams[x];
+    let msg='';
+    if(already) msg=`${r.answers[idx].t} is already on the board. Try again.`;
+    else if(T.mode==='faceoff'){
+      if(hit) reveal(idx); else flashX();
+      const mine=hit?idx:99;
+      if(!T.fo){
+        if(mine===0){setControl(t);msg=`Top answer! ${n(t)} takes control.`}
+        else{T.fo={team:t,idx:mine};setTurn('faceoff',o);msg=hit?`On the board! ${n(o)}, can you beat it?`:`Not there. ${n(o)}, your answer.`}
+      }else{
+        if(mine===99&&T.fo.idx===99){msg='Both missed. Buzz again!';setTurn('none',null);T.fo=null;resetBuzz(true)}
+        else{const w=mine<T.fo.idx?t:T.fo.team;setControl(w);msg=`${n(w)} wins the face-off and takes control.`}
+      }
+    }else if(T.mode==='control'){
+      if(hit){reveal(idx);if(G.open.length>=r.answers.length){award(t);msg=`Board cleared! ${n(t)} wins the round.`}else msg='Survey says… yes!'}
+      else{strike();if(G.strikes>=3){setTurn('steal',o);msg=`Three strikes! ${n(o)}, steal it with one answer.`}else msg=`Strike ${G.strikes}!`}
+    }else if(T.mode==='steal'){
+      if(hit){reveal(idx);award(t);msg=`Stolen! ${n(t)} takes the points.`}
+      else{flashX();award(o);msg=`No steal. ${n(o)} keeps the points.`}
+    }
+    last={n:++lastN,name:p.name,text:p.heard,ok:hit,ans:idx>=0?r.answers[idx].t:null,msg};
+    $('undoBtn').disabled=false; busy=true; setTimeout(()=>{busy=false;renderBuzz()},1200);
+    renderScores(); save(); renderBuzz();
+  }
+  function undoCall(){
+    if(!undo) return; G=undo.G; Object.assign(T,undo.T); undo=null; pending=null;
+    last={n:++lastN,name:'Host',text:'',ok:null,msg:'Last call undone.'};
+    $('undoBtn').disabled=true; renderBoard(); save(); renderBuzz();
+  }
+  $('okBtn').onclick=()=>judge(true); $('noBtn').onclick=()=>judge(false); $('undoBtn').onclick=undoCall;
+
+  /* fuzzy matching of spoken text against the board */
+  const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fifteen:15,sixteen:16,eighteen:18,twenty:20,thirty:30,forty:40,fifty:50,first:1,second:2,third:3};
+  const SYN={tv:'television',telly:'television',fridge:'refrigerator',mommy:'mom',mother:'mom',mama:'mom',daddy:'dad',father:'dad',papa:'dad',pjs:'pajama',pyjama:'pajama',trex:'tyrannosaurus',cell:'phone',cellphone:'phone',smartphone:'phone',soda:'pop',kitty:'cat',puppy:'dog',bunny:'rabbit',xmas:'christmas',grandma:'grandmother',grandpa:'grandfather',grandparent:'grandmother',st:'saint',saint:'saint',nick:'nicholas',garbage:'trash',rubbish:'trash',cash:'money',dollar:'money',kid:'child',children:'child',wife:'spouse',husband:'spouse',partner:'spouse',boyfriend:'spouse',girlfriend:'spouse',overslept:'snooze',oversleep:'snooze',alarm:'snooze',midday:'noon',raptor:'velociraptor',dish:'dishwasher',unload:'empty',broke:'trouble',broken:'trouble',breakdown:'trouble',problem:'trouble',issue:'trouble',vacuum:'vacuum',sneaker:'shoe',automobile:'car',movie:'movie',film:'movie',cop:'police',doc:'doctor',couch:'couch',sofa:'couch'};
+  const STOP=new Set('a an the my your his her their our i id im ill say um uh like maybe its it is to of and some for you we that this thing things probably would be go with um hmm well ok okay oh too many time very really just get got do doing going out up in on at o oclock clock guess think'.split(' '));
+  function stem(w){if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';if(w.length>5&&w.endsWith('ing')){w=w.slice(0,-3);if(/([b-df-hj-np-tv-z])\1$/.test(w))w=w.slice(0,-1)}if(w.length>4&&/(sh|ch|x|ss)es$/.test(w))return w.slice(0,-2);if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))w=w.slice(0,-1);return w}
+  function toks(s){return String(s).toLowerCase().replace(/tyrannosaurus( rex)?|\bt[ -]?rex\b/g,'trex').replace(/\bo'?clock\b/g,'').replace(/[’'.]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean).map(w=>NUM[w]!=null?String(NUM[w]):w).map(stem).map(w=>SYN[w]||w).filter(w=>!STOP.has(w))}
+  function lev(a,b){const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+  const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+  function score(said,ans){
+    if(!said.length||!ans.length) return 0;
+    const S=said.join(' '),A=ans.join(' ');
+    if(S===A||S.replace(/ /g,'')===A.replace(/ /g,'')) return 1;
+    const tokHit=(x,list)=>Math.max(0,...list.map(y=>x===y?1:(x.length>=4&&y.length>=3?sim(x,y):0)));
+    let c=0;for(const a of ans){const h=tokHit(a,said);if(h>=.8)c+=h}
+    const cover=c/ans.length;                                         // answer words found in what was said
+    const inside=said.every(s=>tokHit(s,ans)>=.8)&&said.some(s=>s.length>=4||/^\d+$/.test(s))?.82:0; // short answer like "trash" for "taking out the trash"
+    const last=ans[ans.length-1], head=last.length>=4&&tokHit(last,said)>=.85?.78:0;          // same main noun: "doing laundry" for "folding laundry"
+    return Math.max(cover*.95,inside,head,sim(S,A));
+  }
+  function matchAnswer(texts){
+    const r=R(); let best={idx:-1,s:0,heard:String(texts[0]||'')};
+    for(const tx of texts){const said=toks(tx);
+      r.answers.forEach((a,i)=>{
+        const vars=[a.t,...a.t.split(/\/|\bor\b|\(|\)|,/)].map(toks).filter(v=>v.length);
+        const s=Math.max(0,...vars.map(v=>score(said,v)))-(G.open.includes(i)?.001:0);
+        if(s>best.s) best={idx:i,s,heard:tx};
+      });
+    }
+    if(best.s<.72) best.idx=-1;
+    return best;
+  }
+  function goRound(d){
+    const n=G.ri+d; if(n<0||n>=rounds.length) return;
+    Object.assign(G,{ri:n,open:[],strikes:0,bank:0,done:false,ctl:null}); pending=null; undo=null; $('undoBtn').disabled=true; last=null; resetBuzz(false); renderBoard(); save();
+  }
+
+  /* --- buzzers --- */
+  function bstate(){return {type:'state',title:cfg.title,teams:cfg.teams,armed:B.armed,first:B.order[0]||null,order:B.order.map(o=>o.id),mic:G.done||busy||pending?{mode:'none'}:{mode:T.mode,team:T.team,pid:T.pid},last,turn:turnText()}}
+  function broadcast(){const m=bstate();conns.forEach(c=>{try{c.conn.open&&c.conn.send(m)}catch(e){}})}
+  function renderBuzz(){
+    const f=B.order[0], el=$('banner');
+    el.className='banner'+(f?' f'+f.team:B.armed?' armed':'');
+    if(f) el.innerHTML=`<big>${esc(f.name)}</big>${esc(cfg.teams[f.team])} buzzed first`;
+    else el.textContent=B.armed?'Buzzers open: first to buzz wins':'Buzzers locked';
+    $('armBtn').textContent=B.armed?'Reset & reopen':'Open buzzers';
+    $('turnLbl').textContent=turnText();
+    const h=$('heard');
+    if(pending&&!auto) h.innerHTML=`<b>${esc(pending.name)}</b> said <q>${esc(pending.heard)}</q> → ${pending.idx>=0?'best match <span class="ok">'+esc(R().answers[pending.idx].t)+'</span>':'<span class="no">no match on the board</span>'}. Tap Correct or Wrong, or tap the right tile.`;
+    else if(last) h.innerHTML=(last.text?`<b>${esc(last.name)}</b> said <q>${esc(last.text)}</q> → `:'')+(last.ok===true?'<span class="ok">'+esc(last.ans)+'</span> ':last.ok===false?'<span class="no">✕</span> ':'')+esc(last.msg||'');
+    $('okBtn').classList.toggle('hide',!(pending&&!auto)); $('noBtn').classList.toggle('hide',!(pending&&!auto));
+    $('okBtn').disabled=!(pending&&pending.idx>=0);
+    $('order').innerHTML=B.order.slice(1).map(o=>`<li>${esc(o.name)} · ${esc(cfg.teams[o.team])} <span class="small">+${((o.t-B.order[0].t)/1000).toFixed(2)}s</span></li>`).join('');
+    const list=[...conns.values()].filter(c=>c.name);
+    $('players').innerHTML=list.length?`<b>${list.length}</b> phone${list.length>1?'s':''} connected<br>`+
+      list.map(c=>`<span class="chip" style="background:var(--t${c.team})">${esc(c.name)}</span>`).join(''):
+      'No phones connected yet. Tap <b>Phone buzzers</b> to show the QR code.';
+    broadcast();
+  }
+  function resetBuzz(arm){B.order=[];B.armed=arm;if(arm&&!G.done){setTurn('none',null);T.fo=null;pending=null}renderBuzz()}
+  function onBuzz(id,name,team){
+    if(!B.armed||B.order.some(o=>o.id===id)) return;
+    B.order.push({id,name,team,t:performance.now()});
+    if(B.order.length===1){sBuzz(team); if(T.mode==='none'&&!G.done){T.fo=null;setTurn('faceoff',team,id)} }
+    renderBuzz();
+  }
+
+  /* --- PeerJS host --- */
+  let peer, hostId=store.get('feud.hostId',null);
+  function newId(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='feud-';for(let i=0;i<8;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+  function setStatus(t,ok){$('peerStatus').textContent=t;$('peerStatus').style.color=ok?'#7cf2a8':'#ffb27a'}
+  function startPeer(){
+    if(typeof Peer==='undefined'){setStatus('Could not load the buzzer library. Check the internet connection.');return}
+    if(!hostId){hostId=newId();store.set('feud.hostId',hostId)}
+    peer=new Peer(hostId);
+    peer.on('open',id=>{setStatus('Buzzer server ready. Phones can join.',true);showQr(id)});
+    peer.on('error',e=>{
+      if(e.type==='unavailable-id'){hostId=newId();store.set('feud.hostId',hostId);try{peer.destroy()}catch(_){}setTimeout(startPeer,300)}
+      else if(e.type!=='peer-unavailable') setStatus('Connection problem ('+e.type+'). Retrying…');
+    });
+    peer.on('disconnected',()=>{setStatus('Reconnecting…');setTimeout(()=>{try{peer.reconnect()}catch(_){}},1500)});
+    peer.on('connection',conn=>{
+      const rec={conn,name:'',team:0}; conns.set(conn.peer,rec);
+      conn.on('open',()=>conn.send(bstate()));
+      conn.on('data',d=>{
+        if(!d||typeof d!=='object') return;
+        if(d.type==='hello'){rec.name=String(d.name||'Player').slice(0,18);rec.team=d.team===1?1:0;renderBuzz()}
+        if(d.type==='buzz'&&rec.name) onBuzz(conn.peer,rec.name,rec.team);
+        if(d.type==='answer'&&rec.name&&Array.isArray(d.texts)) onAnswer(conn.peer,rec,d.texts.slice(0,5).map(t=>String(t).slice(0,80)));
+      });
+      conn.on('close',()=>{conns.delete(conn.peer);renderBuzz()});
+    });
+  }
+  function joinUrl(id){return location.origin+location.pathname+'?join='+encodeURIComponent(id)}
+  function showQr(id){
+    const u=joinUrl(id); $('joinUrl').textContent=u; $('qr').innerHTML='';
+    try{new QRCode($('qr'),{text:u,width:260,height:260,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR unavailable'}
+  }
+  if(location.protocol==='file:') $('fileWarn').classList.remove('hide');
+
+  /* --- game picker --- */
+  function loadGame(id){
+    cfg.gameId=id; store.set('feud.cfg',cfg);
+    const n=parse(findGame(id).text).rounds.length;
+    order=$('shuf').checked?[...Array(n).keys()].sort(()=>Math.random()-.5):null; store.set('feud.order',order);
+    rounds=buildRounds(); G=fresh(); setTurn('none',null); pending=null; last=null; save(); resetBuzz(false); renderBoard(); $('gamesModal').classList.add('hide');
+  }
+  function card(g,mine){
+    const n=parse(g.text).rounds.length;
+    return `<button class="gcard${g.id===cfg.gameId?' cur':''}" data-g="${esc(g.id)}"><b>${esc(g.name)}</b><span>${esc(g.desc||'Your own questions')}</span><em>${n} rounds${g.id===cfg.gameId?' · playing now':''}${g.src?' · from '+esc(g.src):''}</em></button>`;
+  }
+  function openGames(){
+    $('gList').innerHTML=PACKS.map(g=>card(g)).join('');
+    $('myList').innerHTML=custom.length?custom.map(g=>card(g,1)).join(''):'<p class="small" style="margin:0">None yet. Make your own, or open a game and use Edit questions to save a copy you can change.</p>';
+    $('gamesModal').classList.remove('hide');
+  }
+  $('gamesModal').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(c)loadGame(c.dataset.g)});
+  $('openGames').onclick=openGames; $('closeGames').onclick=()=>$('gamesModal').classList.add('hide');
+  $('newCustom').onclick=()=>{$('gamesModal').classList.add('hide');openEdit(true)};
+
+  /* --- editor --- */
+  let editing=null; // custom game id being edited, or null for new copy
+  function openEdit(blank){
+    const g=findGame(cfg.gameId), mine=!blank&&custom.some(c=>c.id===g.id);
+    editing=mine?g.id:null;
+    $('editHead').textContent=blank?'New game':mine?'Edit your game':'Edit questions';
+    $('inName').value=blank?'My game':mine?g.name:g.name+' (my copy)';
+    $('qtext').value=blank?'Name something you bring to a picnic\nSandwiches, 31\nBlanket, 22\nDrinks, 15':g.text;
+    $('editNote').textContent=!blank&&!mine?'This is a built-in game, so saving creates your own copy under My games.':'';
+    $('delGame').classList.toggle('hide',!mine);
+    $('in0').value=cfg.teams[0];$('in1').value=cfg.teams[1];$('inTitle').value=cfg.title;$('parseMsg').textContent='';
+    $('editModal').classList.remove('hide');
+  }
+  $('qtext').addEventListener('input',()=>{const p=parse($('qtext').value);$('parseMsg').textContent=p.errs.join(' ')||`${p.rounds.length} rounds found.`});
+  $('saveEdit').onclick=()=>{
+    const p=parse($('qtext').value); if(!p.rounds.length){$('parseMsg').textContent='Add at least one round.';return}
+    const name=$('inName').value.trim()||'My game';
+    if(editing){const c=custom.find(c=>c.id===editing);c.name=name;c.text=$('qtext').value}
+    else{editing='c'+Date.now();custom.push({id:editing,name,text:$('qtext').value})}
+    store.set('feud.custom',custom);
+    cfg.title=($('inTitle').value.trim()||'FEUD NIGHT').toUpperCase(); cfg.teams=[$('in0').value.trim()||'Team 1',$('in1').value.trim()||'Team 2'];
+    $('shuf').checked=false; $('editModal').classList.add('hide'); loadGame(editing);
+  };
+  $('delGame').onclick=()=>{
+    if($('delGame').dataset.sure!=='1'){$('delGame').dataset.sure='1';$('delGame').textContent='Tap again to delete';return}
+    $('delGame').dataset.sure='';$('delGame').textContent='Delete this game';
+    custom=custom.filter(c=>c.id!==editing); store.set('feud.custom',custom); $('editModal').classList.add('hide'); loadGame(PACKS[0].id);
+  };
+  $('cancelEdit').onclick=()=>$('editModal').classList.add('hide');
+  $('openEdit').onclick=()=>openEdit(false);
+
+  /* --- wiring --- */
+  $('board').addEventListener('click',e=>{const s=e.target.closest('.slot[data-i]');if(!s)return;if(pending&&!auto){pending.idx=+s.dataset.i;judge(true)}else reveal(+s.dataset.i)});
+  $('strikeBtn').onclick=strike;
+  $('clearStrikes').onclick=()=>{G.strikes=0;renderScores();save()};
+  $('award0').onclick=()=>award(0); $('award1').onclick=()=>award(1);
+  $('revealAll').onclick=()=>{G.done=true;R().answers.forEach((_,i)=>setTimeout(()=>reveal(i,false),i*250))};
+  $('prevR').onclick=()=>goRound(-1); $('nextR').onclick=()=>goRound(1);
+  $('armBtn').onclick=()=>resetBuzz(true); $('lockBtn').onclick=()=>{B.armed=false;renderBuzz()};
+  $('ctl0').onclick=()=>setControl(0); $('ctl1').onclick=()=>setControl(1);
+  $('newGame').onclick=()=>{G=fresh();setTurn('none',null);pending=null;last=null;save();resetBuzz(false);renderBoard()};
+  $('openQr').onclick=()=>$('qrModal').classList.remove('hide');
+  $('closeQr').onclick=()=>$('qrModal').classList.add('hide');
+  $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText($('joinUrl').textContent);$('copyUrl').textContent='Copied'}catch(e){$('copyUrl').textContent='Select & copy above'}};
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea')||!$('editModal').classList.contains('hide')) return;
+    const k=e.key.toLowerCase();
+    if(k===' '){e.preventDefault();resetBuzz(true)}
+    else if(k==='x') strike();
+    else if(k>='1'&&k<='8') reveal(+k-1);
+    else if(k==='q') onBuzz('kb0',cfg.teams[0]+' (keyboard)',0);
+    else if(k==='p') onBuzz('kb1',cfg.teams[1]+' (keyboard)',1);
+    else if(k==='escape'){['qrModal','editModal','gamesModal'].forEach(m=>$(m).classList.add('hide'))}
+  });
+
+  renderBoard(); renderBuzz(); startPeer();
+  if(firstRun) openGames();
+}
+
+/* ===================================================== PLAYER */
+function startPlayer(hostId){
+  $('player').classList.remove('hide');
+  const me=store.get('feud.me',{name:'',team:0});
+  let team=me.team, conn=null, peer=null, st=null, joined=false;
+  $('pName').value=me.name;
+  const pick=t=>{team=t;$('pk0').classList.toggle('on',t===0);$('pk1').classList.toggle('on',t===1)};
+  pick(team);
+  $('pk0').onclick=()=>pick(0); $('pk1').onclick=()=>pick(1);
+
+  function connect(){
+    if(typeof Peer==='undefined'){$('pConn').textContent='Could not load. Check your internet and reload.';return}
+    peer=new Peer();
+    peer.on('open',()=>{
+      conn=peer.connect(hostId,{reliable:true});
+      conn.on('open',()=>{$('pConn').textContent='Connected to the board.';if(joined)hello()});
+      conn.on('data',d=>{if(d&&d.type==='state'){st=d;render()}});
+      conn.on('close',retry);
+    });
+    peer.on('error',e=>{$('pConn').textContent=e.type==='peer-unavailable'?'Game board not found. Is it still open?':'Connection problem. Retrying…';retry()});
+  }
+  let rt=null;
+  function retry(){if(rt)return;$('pStatus').textContent='Reconnecting…';rt=setTimeout(()=>{rt=null;try{peer&&peer.destroy()}catch(e){}connect()},2000)}
+  function hello(){conn&&conn.open&&conn.send({type:'hello',name:me.name,team:me.team})}
+
+  function render(){
+    if(!st) return;
+    $('pTitle').textContent=st.title||'FEUD NIGHT';
+    $('pk0').textContent=st.teams[0]; $('pk1').textContent=st.teams[1];
+    if(!joined) return;
+    const b=$('bigBuzz'), myId=peer&&peer.id, f=st.first;
+    b.style.background=`radial-gradient(circle at 35% 30%,#fff6,transparent 45%),var(--t${me.team})`;
+    $('pSub').textContent=`${me.name} · ${st.teams[me.team]}`;
+    let canBuzz=st.armed && !st.order.includes(myId);
+    b.classList.toggle('locked',!canBuzz);
+    const mic=st.mic||{mode:'none'};
+    const myTurn=mic.mode!=='none'&&(mic.pid?mic.pid===myId:mic.team===me.team);
+    $('pAns').classList.toggle('hide',!myTurn);
+    b.classList.toggle('hide',mic.mode==='control'||mic.mode==='steal');
+    if(!myTurn&&listening) stopMic();
+    if(myTurn) $('pStatus').textContent=mic.mode==='steal'?'Steal! Your team gets one answer.':mic.mode==='faceoff'?(mic.pid?"You're first! Say your answer.":'Your team gets one answer!'):'Your team has control. Say an answer!';
+    else if(mic.mode!=='none') $('pStatus').textContent=st.turn||'';
+    else if(f && f.id===myId){$('pStatus').textContent="You're first!";}
+    else if(f){const pos=st.order.indexOf(myId);$('pStatus').textContent=`${f.name} (${st.teams[f.team]}) was first`+(pos>0?` · you were #${pos+1}`:'');}
+    else $('pStatus').textContent=st.turn&&!st.armed?st.turn:st.armed?'Buzzers are open!':'Wait for the host to open buzzers';
+    const L=st.last, R=$('pResult');
+    if(L&&L.n!==seenN){
+      seenN=L.n; R.classList.remove('hide');
+      R.className=L.ok===true?'ok':L.ok===false?'no':'info';
+      R.textContent=L.ok===true?`✓ ${L.ans}!`:L.ok===false?'✕ '+(L.msg||'Strike!'):(L.msg||'');
+      if(L.ok!==true&&L.ok!==false&&L.msg) R.textContent=L.msg;
+      if(L.ok===true&&L.msg) R.textContent+=` ${L.msg}`;
+      try{navigator.vibrate&&navigator.vibrate(L.ok?[60,60,60]:400)}catch(_){}
+      clearTimeout(rTimer); rTimer=setTimeout(()=>R.classList.add('hide'),4500);
+    }
+  }
+
+  /* --- speaking answers --- */
+  let seenN=0, rTimer=null, listening=false, recog=null;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('micBtn').classList.add('hide');$('typeIn').placeholder='Type your answer'}
+  function sendAnswer(texts){
+    texts=texts.map(t=>String(t).trim()).filter(Boolean); if(!texts.length) return;
+    conn&&conn.open&&conn.send({type:'answer',texts});
+    $('pHeard').textContent=`You said: "${texts[0]}"`; $('pAns').classList.add('hide');
+    $('pStatus').textContent='Survey says…';
+  }
+  function stopMic(){listening=false;$('micBtn').classList.remove('on');$('micBtn').textContent='● Tap and say your answer';try{recog&&recog.abort()}catch(_){}}
+  $('micBtn').onclick=()=>{
+    if(listening){try{recog.stop()}catch(_){}return}
+    recog=new SR(); recog.lang=navigator.language||'en-US'; recog.interimResults=true; recog.maxAlternatives=3; recog.continuous=false;
+    let done=false;
+    recog.onresult=e=>{
+      const res=e.results[e.results.length-1];
+      $('pHeard').textContent=res[0].transcript;
+      if(res.isFinal&&!done){done=true;stopMic();sendAnswer([...res].map(a=>a.transcript))}
+    };
+    recog.onerror=e=>{stopMic();$('pHeard').textContent=e.error==='not-allowed'?'Microphone blocked. Allow it in your browser settings, or type below.':"Didn't catch that. Tap and try again."};
+    recog.onend=()=>{if(listening&&!done){stopMic();if(!$('pHeard').textContent)$('pHeard').textContent="Didn't catch that. Tap and try again."}};
+    try{recog.start();listening=true;$('micBtn').classList.add('on');$('micBtn').textContent='Listening… tap when done';$('pHeard').textContent=''}catch(e){$('pHeard').textContent='Could not start the microphone. Type your answer instead.'}
+  };
+  $('typeForm').addEventListener('submit',e=>{e.preventDefault();sendAnswer([$('typeIn').value]);$('typeIn').value=''});
+  $('pGo').onclick=()=>{
+    const n=$('pName').value.trim(); if(!n){$('pName').focus();return}
+    me.name=n; me.team=team; store.set('feud.me',me); joined=true;
+    $('pJoin').classList.add('hide'); $('pPlay').classList.remove('hide');
+    $('bigBuzz').style.background=`radial-gradient(circle at 35% 30%,#fff6,transparent 45%),var(--t${me.team})`;
+    hello(); render();
+  };
+  $('pSwitch').onclick=()=>{joined=false;$('pPlay').classList.add('hide');$('pJoin').classList.remove('hide')};
+  const press=e=>{
+    e.preventDefault();
+    if(!st||!st.armed||$('bigBuzz').classList.contains('locked')) return;
+    try{navigator.vibrate&&navigator.vibrate(120)}catch(_){}
+    sBuzz(me.team); conn&&conn.open&&conn.send({type:'buzz'});
+    $('bigBuzz').classList.add('locked'); $('pStatus').textContent='Buzzed!';
+  };
+  $('bigBuzz').addEventListener('pointerdown',press);
+  connect();
+}
+}
+</script>
+</body>
+</html>
