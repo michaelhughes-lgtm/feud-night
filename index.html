@@ -598,7 +598,7 @@ function startHost(){
     return best;
   }
   function goRound(d){
-    const n=G.ri+d; if(n<0||n>=rounds.length) return;
+    const n=G.ri+d; if(n<0||n>=rounds.length) return; cancelReveal();
     Object.assign(G,{ri:n,open:[],strikes:0,bank:0,done:false,ctl:null}); pending=null; undo=null; $('undoBtn').disabled=true; last=null; resetBuzz(false); renderBoard(); save();
   }
 
@@ -686,7 +686,7 @@ function startHost(){
     cfg.gameId=id; store.set('feud.cfg',cfg);
     const n=parse(findGame(id).text).rounds.length;
     order=$('shuf').checked?[...Array(n).keys()].sort(()=>Math.random()-.5):null; store.set('feud.order',order);
-    rounds=buildRounds(); G=fresh(); setTurn('none',null); pending=null; last=null; save(); resetBuzz(false); renderBoard(); $('gamesModal').classList.add('hide');
+    cancelReveal(); rounds=buildRounds(); G=fresh(); setTurn('none',null); pending=null; last=null; save(); resetBuzz(false); renderBoard(); $('gamesModal').classList.add('hide');
   }
   function card(g,mine){
     const n=parse(g.text).rounds.length;
@@ -737,13 +737,22 @@ function startHost(){
   $('strikeBtn').onclick=strike;
   $('clearStrikes').onclick=()=>{G.strikes=0;renderScores();save()};
   $('award0').onclick=()=>award(0); $('award1').onclick=()=>award(1);
-  $('revealAll').onclick=()=>{G.done=true;R().answers.forEach((_,i)=>setTimeout(()=>reveal(i,false),i*250))};
+  let revealTimers=[];
+  function cancelReveal(){revealTimers.forEach(clearTimeout);revealTimers=[];$('revealAll').disabled=false;$('revealAll').textContent='Reveal rest'}
+  $('revealAll').onclick=()=>{
+    if(revealTimers.length) return;
+    G.done=true; T.mode='none'; T.pid=null; save(); renderBuzz();
+    const left=R().answers.map((_,i)=>i).filter(i=>!G.open.includes(i));   // remaining answers, top-ranked first
+    if(!left.length) return;
+    $('revealAll').disabled=true; $('revealAll').textContent='Revealing…';
+    left.forEach((i,k)=>revealTimers.push(setTimeout(()=>{reveal(i,false);if(k===left.length-1)cancelReveal()},k*3000)));
+  };
   $('prevR').onclick=()=>goRound(-1); $('nextR').onclick=()=>goRound(1);
   $('armBtn').onclick=()=>resetBuzz(true); $('lockBtn').onclick=()=>{B.armed=false;renderBuzz()};
   $('ctl0').onclick=()=>setControl(0); $('ctl1').onclick=()=>setControl(1);
   $('winNew').onclick=()=>{$('winModal').classList.add('hide');$('newGame').click()};
   $('winClose').onclick=()=>$('winModal').classList.add('hide');
-  $('newGame').onclick=()=>{G=fresh();setTurn('none',null);pending=null;last=null;save();resetBuzz(false);renderBoard()};
+  $('newGame').onclick=()=>{cancelReveal();G=fresh();setTurn('none',null);pending=null;last=null;save();resetBuzz(false);renderBoard()};
   $('openQr').onclick=()=>$('qrModal').classList.remove('hide');
   $('closeQr').onclick=()=>$('qrModal').classList.add('hide');
   $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText($('joinUrl').textContent);$('copyUrl').textContent='Copied'}catch(e){$('copyUrl').textContent='Select & copy above'}};
