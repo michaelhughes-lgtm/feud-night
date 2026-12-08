@@ -493,8 +493,19 @@ function startHost(){
     if(T.mode==='faceoff') return T.pid?T.pid===id:T.team===team;
     return (T.mode==='control'||T.mode==='steal')&&T.team===team;
   }
+  function whyNot(id,team){
+    if(G.done) return 'This round is over. Wait for the next one.';
+    if(pending) return 'The host is still checking the last answer.';
+    if(busy) return 'One second… try again.';
+    if(T.mode==='none') return 'Wait for the host to open the buzzers, then buzz in first.';
+    if(T.mode==='faceoff'&&T.pid&&T.pid!==id) return 'Only the player who buzzed first can answer the face-off.';
+    return "It's the other team's turn.";
+  }
+  function ack(rec,ok,msg){try{rec.conn.open&&rec.conn.send({type:'ack',ok,msg})}catch(e){}}
   function onAnswer(id,rec,texts){
-    if(!canAnswer(id,rec.team)||pending) return;
+    if(!texts.length||!texts[0].trim()){ack(rec,false,'Nothing came through. Try again.');return}
+    if(!canAnswer(id,rec.team)||pending){ack(rec,false,whyNot(id,rec.team));return}
+    ack(rec,true,'');
     const m=matchAnswer(texts);
     pending={idx:m.idx,team:rec.team,name:rec.name,heard:m.heard};
     if(auto) judge(m.idx>=0);
@@ -745,7 +756,10 @@ function startPlayer(hostId){
     peer.on('open',()=>{
       conn=peer.connect(hostId,{reliable:true});
       conn.on('open',()=>{$('pConn').textContent='Connected to the board.';if(joined)hello()});
-      conn.on('data',d=>{if(d&&d.type==='state'){st=d;render()}});
+      conn.on('data',d=>{
+        if(d&&d.type==='state'){st=d;render()}
+        if(d&&d.type==='ack'){clearTimeout(ackT);if(!d.ok){$('pAns').classList.remove('hide');$('pHeard').textContent=d.msg||'Try again.';render()}}
+      });
       conn.on('close',retry);
     });
     peer.on('error',e=>{$('pConn').textContent=e.type==='peer-unavailable'?'Game board not found. Is it still open?':'Connection problem. Retrying…';retry()});
@@ -790,27 +804,34 @@ function startPlayer(hostId){
   let seenN=0, rTimer=null, listening=false, recog=null;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){$('micBtn').classList.add('hide');$('typeIn').placeholder='Type your answer'}
+  let alts=[];
   function sendAnswer(texts){
-    texts=texts.map(t=>String(t).trim()).filter(Boolean); if(!texts.length) return;
-    conn&&conn.open&&conn.send({type:'answer',texts});
-    $('pHeard').textContent=`You said: "${texts[0]}"`; $('pAns').classList.add('hide');
-    $('pStatus').textContent='Survey says…';
+    texts=texts.map(t=>String(t).trim()).filter(Boolean);
+    if(!texts.length){$('pHeard').textContent='Say or type an answer first.';return}
+    if(!conn||!conn.open){$('pHeard').textContent='Not connected to the board. Reconnecting… try again in a moment.';retry();return}
+    conn.send({type:'answer',texts});
+    $('pHeard').textContent=`Sent: "${texts[0]}"`; $('typeIn').value=''; alts=[];
+    $('pAns').classList.add('hide'); $('pStatus').textContent='Survey says…';
+    clearTimeout(ackT); ackT=setTimeout(()=>{$('pAns').classList.remove('hide');$('pHeard').textContent='The board didn’t answer. Check it is still open and try again.'},6000);
   }
+  let ackT=null;
   function stopMic(){listening=false;$('micBtn').classList.remove('on');$('micBtn').textContent='● Tap and say your answer';try{recog&&recog.abort()}catch(_){}}
   $('micBtn').onclick=()=>{
     if(listening){try{recog.stop()}catch(_){}return}
     recog=new SR(); recog.lang=navigator.language||'en-US'; recog.interimResults=true; recog.maxAlternatives=3; recog.continuous=false;
-    let done=false;
+    let done=false, heard='';
     recog.onresult=e=>{
+      heard=[...e.results].map(r=>r[0].transcript).join(' ').trim();
       const res=e.results[e.results.length-1];
-      $('pHeard').textContent=res[0].transcript;
-      if(res.isFinal&&!done){done=true;stopMic();sendAnswer([...res].map(a=>a.transcript))}
+      $('typeIn').value=heard; alts=[...res].map(a=>a.transcript);
+      $('pHeard').textContent='Heard: '+heard;
+      if(res.isFinal&&!done){done=true;stopMic();sendAnswer([heard,...alts.slice(1)])}
     };
-    recog.onerror=e=>{stopMic();$('pHeard').textContent=e.error==='not-allowed'?'Microphone blocked. Allow it in your browser settings, or type below.':"Didn't catch that. Tap and try again."};
-    recog.onend=()=>{if(listening&&!done){stopMic();if(!$('pHeard').textContent)$('pHeard').textContent="Didn't catch that. Tap and try again."}};
+    recog.onerror=e=>{stopMic();$('pHeard').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone blocked. Allow it for this site in your phone settings, or type your answer.':e.error==='no-speech'?"Didn't hear anything. Tap and try again.":heard?'Tap Send to submit what was heard.':"Didn't catch that. Tap and try again, or type."};
+    recog.onend=()=>{if(!done){stopMic();if(heard)$('pHeard').textContent='Heard: '+heard+'. Tap Send.';else if(!$('pHeard').textContent)$('pHeard').textContent="Didn't catch that. Tap and try again."}};
     try{recog.start();listening=true;$('micBtn').classList.add('on');$('micBtn').textContent='Listening… tap when done';$('pHeard').textContent=''}catch(e){$('pHeard').textContent='Could not start the microphone. Type your answer instead.'}
   };
-  $('typeForm').addEventListener('submit',e=>{e.preventDefault();sendAnswer([$('typeIn').value]);$('typeIn').value=''});
+  $('typeForm').addEventListener('submit',e=>{e.preventDefault();if(listening){try{recog.stop()}catch(_){}}const v=$('typeIn').value.trim();sendAnswer(v&&alts[0]&&alts[0].trim()===v?[v,...alts.slice(1)]:[v])});
   $('pGo').onclick=()=>{
     const n=$('pName').value.trim(); if(!n){$('pName').focus();return}
     me.name=n; me.team=team; store.set('feud.me',me); joined=true;
