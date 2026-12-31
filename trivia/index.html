@@ -55,6 +55,7 @@ a{color:var(--c3)}[hidden]{display:none!important}
 .ringbox>svg{position:absolute;inset:0;width:100%;height:100%}
 #qr{position:absolute;inset:23%;background:#fff;padding:3.5%;border-radius:14px;color:#222;display:grid;place-items:center;text-align:center;font-size:14px}
 #qr img,#qr canvas{width:100%!important;height:auto!important}
+.lobby .nocam{font-size:clamp(16px,1.5vw,21px);line-height:1.5}.nocam a{font-weight:800;overflow-wrap:anywhere;display:inline-block;padding:4px 0}.nocam .alt{font-weight:500;font-size:.85em;color:var(--soft)}
 .names{display:flex;flex-wrap:wrap;gap:8px;max-height:22vh;overflow:auto;margin-top:12px}
 .names span{background:var(--panel);border-radius:99px;padding:5px 14px;font-weight:700;overflow-wrap:anywhere}
 .names .off{opacity:.45}
@@ -96,7 +97,7 @@ body.clean #bar,body.clean #top button{display:none}
 </style>
 <div id="host" hidden>
   <header id="top"><h1>Trivia Night</h1><span class="pill" id="tQ"></span><span class="pill" id="tRoom"></span><span class="pill" id="tP"></span>
-    <button id="bSetup">Setup</button><button id="bQs">Questions</button><button id="bPl">Players</button><button id="bFull">Full screen</button></header>
+    <button id="bLink">Copy join link</button><button id="bSetup">Setup</button><button id="bQs">Questions</button><button id="bPl">Players</button><button id="bFull">Full screen</button></header>
   <main id="stage" aria-live="polite"></main>
   <footer id="bar"><div id="steps"></div><button class="go" id="next"></button></footer>
   <canvas id="conf" hidden></canvas>
@@ -132,7 +133,7 @@ dialog::backdrop{background:#1b0210cc}
   </div>
   <p class="muted">Every game uses questions you haven't played yet on this computer. When a set runs out, it starts over. Changes to the set, number and order take effect at the next new game. A right answer is worth 1,000 points right away, falling to 500 as the clock runs out. Scores never drop below zero.</p>
   <div class="sec"><h3>Message every phone</h3><form class="row" id="fMsg"><input id="iMsg" maxlength="80" placeholder="Pizza is here! Back in 5" aria-label="Message"><button class="go">Send for 8 seconds</button></form></div>
-  <div class="sec"><h3>Host from your phone</h3><div class="row"><div id="rqr"></div><p class="muted" style="flex:1 1 220px">Scan this with your own phone to get a private remote with the Next button and the right answer. Open it before you put this screen on the projector, since anyone who scans it can run the game.</p></div></div>
+  <div class="sec"><h3>Host from your phone</h3><div class="row"><div id="rqr"></div><div style="flex:1 1 220px"><p class="muted">Scan this with your own phone to get a private remote with the Next button and the right answer. Open it before you put this screen on the projector, since anyone who has it can run the game.</p><button id="bRlink">Copy remote link</button></div></div></div>
   <div class="sec"><h3>This game</h3><div class="row"><button id="bBots">Add 8 practice players</button><button id="bFresh">Mark this set as not played</button><button id="bToss">Throw out this question</button><button id="bNew">Start over (keep players)</button><button id="bClear">New room (clear everyone)</button></div>
   <p class="muted">Shortcuts: Space or → next step, H hide the controls, F full screen.</p></div>
 </dialog>
@@ -257,7 +258,7 @@ function host(){
   const lbHtml=(rows,n)=>`<ol class="${n>10?'two':''}">${rows.slice(0,n).map(([,p],i)=>`<li>${i+1}<span>${esc(p.name)}</span>${p.d?`<em>${p.d>0?'+':'−'}${fmt(Math.abs(p.d))}</em>`:''}<b>${fmt(p.score)}</b></li>`).join('')}</ol>`;
   function draw(){const q=cur(),p=G.phase,st=$('stage');
     $('tQ').hidden=p==='lobby'||p==='win';$('tQ').textContent=`Question ${G.qi+1} of ${G.list.length}`;$('tRoom').hidden=p==='lobby';$('tRoom').textContent='Room '+room.code;chips();
-    if(p==='lobby'){st.innerHTML=`<div class="lobby"><div><h2>Grab your phone</h2><p>Scan the code, pick a name, and get ready. Fast right answers score the most.</p><div class="code">${room.code}</div><p id="net"></p><div class="names" id="names"></div></div><div class="ringbox"><svg viewBox="0 0 200 200" aria-hidden="true">${ring(24,24)}</svg><div id="qr"></div></div></div>`;qr('qr',joinUrl());names()}
+    if(p==='lobby'){st.innerHTML=`<div class="lobby"><div><h2>Grab your phone</h2><p>Scan the code, pick a name, and get ready. Fast right answers score the most.</p><div class="code">${room.code}</div>${PREVIEW?"":`<p class="nocam">No camera? Open this link:<br><a href="${esc(joinUrl())}" target="_blank" rel="noopener">${esc(joinUrl().replace(/^https?:\/\//,""))}</a><br><a class="alt" href="#join">Playing, not hosting? Type a room code</a></p>`}<p id="net"></p><div class="names" id="names"></div></div><div class="ringbox"><svg viewBox="0 0 200 200" aria-hidden="true">${ring(24,24)}</svg><div id="qr"></div></div></div>`;qr('qr',joinUrl());names()}
     else if(p==='question')st.innerHTML=`<div class="ask solo"><h2>${esc(q.q)}</h2></div>`;
     else if(['choices','guesses','correct'].includes(p)){const n=q.c.map((_,i)=>Object.values(G.ans).filter(a=>a.i===i).length),tot=Math.max(1,n.reduce((a,b)=>a+b,0)),rev=p!=='choices',on=Math.ceil(left()/G.dur*20);
       let note='';if(p==='choices')note=`<span id="cnt"></span>`;if(p==='correct'){const f=Object.entries(G.ans).filter(([k,a])=>a.i===q.a&&G.pl[k]).sort((a,b)=>a[1].ms-b[1].ms)[0];note=f?`Fastest: ${esc(G.pl[f[0]].name)} in ${(f[1].ms/1000).toFixed(1)} seconds`:'Nobody got that one'}
@@ -307,6 +308,8 @@ function host(){
   const leftNote=()=>{const s=setNow();$('sLeft').textContent=`${unused(s).length} of ${usable(s).length} questions not played yet`};
   const setOpts=e=>{e.innerHTML=sets.map(s=>`<option value="${s.id}">${esc(s.name)} (${usable(s).length})</option>`).join('')};
   $('bSetup').onclick=()=>{setOpts($('sSet'));$('sSet').insertAdjacentHTML('afterbegin',`<option value="${ALL}">Every category mixed (${sets.reduce((n,s)=>n+usable(s).length,0)})</option>`);$('sSet').value=setNow().id;leftNote();for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).value=cfg[k];for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).checked=cfg[k];qr('rqr',joinUrl()+'-'+room.key);$('bToss').disabled=!['question','choices','guesses','correct'].includes(G.phase);$('dSetup').showModal()};
+  const copy=(b,u,t)=>{const o=b.textContent;b.disabled=true;const say=x=>{b.textContent=x;setTimeout(()=>{b.textContent=o;b.disabled=false},2000)};(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>say(t),()=>say('Copy was blocked'))};
+  $('bLink').onclick=()=>copy($('bLink'),joinUrl(),'Link copied');$('bRlink').onclick=()=>copy($('bRlink'),joinUrl()+'-'+room.key,'Remote link copied');if(PREVIEW)$('bLink').hidden=$('bRlink').hidden=true;
   $('sSet').onchange=e=>{cfg.set=e.target.value;saveCfg();leftNote()};
   $('bFresh').onclick=()=>{setNow().q.forEach(r=>used.delete(r[0].trim()));saveUsed();leftNote();$('bFresh').textContent='Done, all fresh again';setTimeout(()=>$('bFresh').textContent='Mark this set as not played',2000)};
   for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).oninput=e=>{const v=e.target;if(v.value===''||!v.checkValidity()&&!v.validity.stepMismatch)return;cfg[k]=+v.value;saveCfg();vol()};
@@ -396,8 +399,8 @@ function phone(rm,key){
 /* ================= start ================= */
 const m=location.hash.slice(1).toUpperCase().match(/^([A-Z]{5})(?:-([A-Z]{8}))?$/);
 addEventListener('hashchange',()=>location.reload());
-if(m)phone(m[1],m[2]);else if(PREVIEW||matchMedia('(min-width:900px)').matches)host();
-else{$('home').hidden=false;$('homeHost').onclick=()=>{$('home').hidden=true;host()};$('homeForm').onsubmit=e=>{e.preventDefault();const c=$('homeCode').value.trim().toUpperCase();if(/^[A-Z]{5}$/.test(c))location.hash=c;else $('homeErr').textContent='The code is five letters.'}}
+if(m)phone(m[1],m[2]);else if(PREVIEW||location.hash!=='#join'&&matchMedia('(min-width:900px)').matches)host();
+else{$('home').hidden=false;$('homeHost').onclick=()=>{$('home').hidden=true;history.replaceState(null,'',location.pathname+location.search);host()};$('homeForm').onsubmit=e=>{e.preventDefault();const c=$('homeCode').value.trim().toUpperCase();if(/^[A-Z]{5}$/.test(c))location.hash=c;else $('homeErr').textContent='The code is five letters.'}}
 }
 </script>
 </body>
