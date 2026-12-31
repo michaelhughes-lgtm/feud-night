@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trivia Night</title>
+<meta name="claude:search" content="A live multiple-choice trivia game show for a big screen. The host steps through question, choices, guesses and answer while players tap answers on their phones after scanning a QR code; faster right answers score more. Deep raspberry stage, a ring of light bulbs as the clock, four bright answer slabs. Includes a question editor, leaderboard, sound and practice players. Also called a quiz game or pub quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#4a0b2f;--deep:#2b0419;--panel:#64153f;--line:#94386a;--ink:#fff6ea;--soft:#f0bcd2;--bulb:#ffe08a;
+--c0:#ff8427;--c1:#22cbd0;--c2:#ff77b0;--c3:#ffd640;--ok:#7dea6b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button{font:700 16px/1.1 Outfit,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--c3);color:var(--deep)}button.line{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select,textarea{font:500 16px Outfit,system-ui,sans-serif;width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--ink)}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--c3);flex:none}input[type=range]{padding:0;accent-color:var(--c3)}
+a{color:var(--c3)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{min-height:100%;display:grid;place-items:center;padding:24px 16px;text-align:center}
+#home>div{width:min(440px,100%);display:grid;gap:16px}
+#home h1{font-size:clamp(44px,13vw,76px);color:var(--c3);text-shadow:0 5px 0 var(--deep)}
+#home form{display:grid;gap:10px;background:var(--panel);padding:18px;border-radius:20px}
+#homeCode{font:400 30px "Bowlby One",Impact,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.12em}
+</style>
+<main id="home" hidden><div>
+  <h1>Trivia Night</h1>
+  <form id="homeForm"><label for="homeCode">Got a room code? It's on the big screen.</label>
+    <input id="homeCode" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="go">Join the game</button><div id="homeErr" role="alert"></div></form>
+  <button class="line" id="homeHost">Host a game on this screen</button>
+</div></main>
+
+<style>
+#host{height:100dvh;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;gap:8px 14px;padding:10px max(2vw,12px);flex-wrap:wrap}
+#top h1{font-size:24px;color:var(--c3);margin-right:auto}
+#top .pill{background:var(--deep);border-radius:99px;padding:6px 14px;font-weight:700}
+#stage{flex:1;min-height:0;overflow:auto;position:relative;padding:10px max(3vw,14px);display:flex;flex-direction:column}
+#stage>*{margin:auto;width:100%;max-width:1240px}
+.lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center}
+.lobby h2{font-size:clamp(40px,6.6vw,96px);color:var(--c3);text-shadow:0 .06em 0 var(--deep)}
+.lobby p{font-size:clamp(17px,1.7vw,24px);margin:.7em 0}
+.lobby .code{font:400 clamp(40px,6vw,84px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.06em}
+.ringbox{position:relative;width:min(100%,58vh,520px);aspect-ratio:1;margin:auto}
+.ringbox>svg{position:absolute;inset:0;width:100%;height:100%}
+#qr{position:absolute;inset:23%;background:#fff;padding:3.5%;border-radius:14px;color:#222;display:grid;place-items:center;text-align:center;font-size:14px}
+#qr img,#qr canvas{width:100%!important;height:auto!important}
+.names{display:flex;flex-wrap:wrap;gap:8px;max-height:22vh;overflow:auto;margin-top:12px}
+.names span{background:var(--panel);border-radius:99px;padding:5px 14px;font-weight:700;overflow-wrap:anywhere}
+.names .off{opacity:.45}
+.play{display:grid;gap:clamp(12px,2.4vh,28px)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3vw;align-items:center;min-height:26vh}
+.ask h2{font-size:clamp(26px,4.4vw,64px)}
+.ask.solo{grid-template-columns:1fr;text-align:center;min-height:50vh}.ask.solo h2{font-size:clamp(32px,5.6vw,84px)}
+#clock{width:clamp(96px,19vh,210px);aspect-ratio:1}
+#clock text{font:400 62px "Bowlby One",Impact,sans-serif;fill:var(--ink)}
+.bulb{fill:#7a2951}.bulb.on{fill:var(--bulb)}
+.lobby .bulb.on{animation:tw 1.6s infinite alternate}.lobby .bulb:nth-child(2n){animation-delay:.8s}
+@keyframes tw{from{fill:#b0752f}to{fill:#ffe9ad}}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vh,20px)}
+.opt{position:relative;overflow:hidden;background:var(--c);color:var(--deep);border-radius:18px;display:flex;align-items:center;gap:16px;padding:12px 18px;min-height:clamp(66px,15vh,150px);box-shadow:0 7px 0 #0005;transition:opacity .3s,transform .3s;animation:up .35s backwards}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.opt b{font:400 clamp(24px,3.2vw,46px)/1 "Bowlby One",Impact,sans-serif;background:var(--deep);color:var(--c);width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;flex:none}
+.opt .t{font-weight:800;font-size:clamp(18px,2.6vw,40px);line-height:1.1;flex:1;overflow-wrap:anywhere;position:relative}
+.opt .n{font:400 clamp(24px,3.2vw,48px)/1 "Bowlby One",Impact,sans-serif;position:relative}
+.opt i{position:absolute;left:0;bottom:0;height:12px;background:var(--deep);transition:width .7s}
+.opt.no{opacity:.28}.opt.yes{transform:scale(1.03);box-shadow:0 0 0 6px #fff,0 7px 0 #0005}
+.note{text-align:center;font-size:clamp(17px,2vw,28px);font-weight:700;min-height:1.5em}
+.lb{display:grid;gap:14px;max-width:1000px!important}.lb h2{text-align:center;font-size:clamp(32px,5vw,64px);color:var(--c3)}
+.lb ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lb ol.two{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(10,auto);column-gap:20px}
+.lb li{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:5px 16px;font-weight:700;font-size:clamp(16px,2vh,24px)}
+.lb li:first-child{background:var(--c3);color:var(--deep)}
+.lb li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb li em{font-style:normal;opacity:.8;font-size:.8em}.lb li b{font:400 1.1em "Bowlby One",Impact,sans-serif}
+.win{text-align:center;display:grid;gap:12px}.win h2{font-size:clamp(44px,10vw,140px);color:var(--c3);overflow-wrap:anywhere;text-shadow:0 .05em 0 var(--deep)}
+.pod{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin-top:10px}
+.pod div{background:var(--c);color:var(--deep);border-radius:14px 14px 0 0;padding:12px;width:min(30%,240px);font-weight:800;font-size:clamp(15px,2vw,24px);overflow-wrap:anywhere}
+.pod div b{display:block;font:400 clamp(28px,4vw,56px)/1.1 "Bowlby One",Impact,sans-serif}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#bar{background:var(--deep);padding:10px max(2vw,12px) max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+#steps{display:flex;gap:6px;flex:1 1 420px}
+#steps button{flex:1;font-size:15px;padding:6px}#steps button.cur{background:var(--c1);color:var(--deep);opacity:1}
+#next{min-width:210px;min-height:52px;font-size:19px}
+@media(max-width:760px){.lobby{grid-template-columns:1fr;text-align:center}.names{justify-content:center}.ringbox{width:min(78vw,340px)}.opts{grid-template-columns:1fr}.opt{min-height:62px}.ask{min-height:0}.lb ol.two{display:grid;grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none}#next{flex:1 1 100%;order:-1}#steps{flex-basis:100%}#steps button{font-size:13px}}
+body.clean #bar,body.clean #top button{display:none}
+</style>
+<div id="host" hidden>
+  <header id="top"><h1>Trivia Night</h1><span class="pill" id="tQ"></span><span class="pill" id="tRoom"></span><span class="pill" id="tP"></span>
+    <button id="bSetup">Setup</button><button id="bQs">Questions</button><button id="bPl">Players</button><button id="bFull">Full screen</button></header>
+  <main id="stage" aria-live="polite"></main>
+  <footer id="bar"><div id="steps"></div><button class="go" id="next"></button></footer>
+  <canvas id="conf" hidden></canvas>
+</div>
+
+<style>
+dialog{width:min(860px,calc(100vw - 20px));max-height:92dvh;border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:20px;box-shadow:0 0 0 3px var(--line),0 30px 90px #000a}
+dialog::backdrop{background:#1b0210cc}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.dh h2{font-size:28px;color:var(--c3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+.grid label{display:grid;gap:5px;font-weight:700;align-content:start}.grid label.ck{display:flex;align-items:center;gap:10px}
+.sec{margin-top:18px;padding-top:16px;border-top:2px solid var(--line)}.sec h3{font-size:19px;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input,.row select{flex:1 1 180px;width:auto}
+.muted{color:var(--soft);font-size:15px;margin:6px 0}
+.qi{background:var(--panel);border-radius:14px;padding:12px;margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qi>.w{grid-column:1/-1;display:flex;gap:8px;align-items:center}.qi .right{border-color:var(--ok)}
+@media(max-width:520px){.qi{grid-template-columns:1fr}}
+.pl{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.pl span{flex:1;font-weight:700;overflow-wrap:anywhere}.pl input{width:100px}
+#rqr{background:#fff;padding:10px;border-radius:10px;width:170px;min-height:170px;color:#222}
+#rqr img,#rqr canvas{width:100%!important;height:auto!important}
+</style>
+<dialog id="dSetup"><div class="dh"><h2>Setup</h2><button data-x>Done</button></div>
+  <div class="grid">
+    <label>Question set<select id="sSet"></select></label>
+    <label>How many questions<input id="sN" type="number" min="1" max="200"></label>
+    <label>Seconds to answer<input id="sT" type="number" min="5" max="120"></label>
+    <label>Points lost for a wrong answer<input id="sPen" type="number" min="0" max="1000" step="50"></label>
+    <label class="ck"><input type="checkbox" id="sRand">Mix up the question order</label>
+    <label class="ck"><input type="checkbox" id="sLb">Leaderboard after every question</label>
+    <label class="ck"><input type="checkbox" id="sAuto">Run by itself (auto advance)</label>
+    <label>Music<input type="range" id="sMus" min="0" max="100"></label>
+    <label>Sound effects<input type="range" id="sSfx" min="0" max="100"></label>
+  </div>
+  <p class="muted">Set, number of questions and order take effect at the next new game. A right answer is worth 1,000 points right away, falling to 500 as the clock runs out. Scores never drop below zero.</p>
+  <div class="sec"><h3>Message every phone</h3><form class="row" id="fMsg"><input id="iMsg" maxlength="80" placeholder="Pizza is here! Back in 5" aria-label="Message"><button class="go">Send for 8 seconds</button></form></div>
+  <div class="sec"><h3>Host from your phone</h3><div class="row"><div id="rqr"></div><p class="muted" style="flex:1 1 220px">Scan this with your own phone to get a private remote with the Next button and the right answer. Open it before you put this screen on the projector, since anyone who scans it can run the game.</p></div></div>
+  <div class="sec"><h3>This game</h3><div class="row"><button id="bBots">Add 8 practice players</button><button id="bToss">Throw out this question</button><button id="bNew">Start over (keep players)</button><button id="bClear">New room (clear everyone)</button></div>
+  <p class="muted">Shortcuts: Space or → next step, H hide the controls, F full screen.</p></div>
+</dialog>
+<dialog id="dQs"><div class="dh"><h2>Questions</h2><button data-x>Done</button></div>
+  <div class="row"><select id="eSet" aria-label="Question set"></select><button id="eNew">New set</button><button id="eDel">Delete set</button></div>
+  <label class="muted" for="eName">Set name</label><input id="eName" maxlength="40">
+  <details class="sec"><summary><b>Paste from a spreadsheet, or import a file</b></summary>
+    <p class="muted">Columns: question, right answer, wrong, wrong, wrong. Copy rows straight out of Google Sheets, or pick a .tsv or .csv file. Two answers is fine for true or false.</p>
+    <textarea id="ePaste" rows="5" aria-label="Pasted rows"></textarea>
+    <div class="row" style="margin-top:8px"><button class="go" id="eAddPaste">Add these to the set</button><input type="file" id="eFile" accept=".tsv,.csv,.txt" aria-label="Import file"></div></details>
+  <div class="row sec"><button class="go" id="eAdd">Add a question</button><button id="eCopy">Copy set for Sheets</button><button id="eDown">Download .tsv</button><span id="eMsg" role="status"></span></div>
+  <div id="eList"></div>
+</dialog>
+<dialog id="dPl"><div class="dh"><h2>Players</h2><button data-x>Done</button></div><p class="muted">Change a score by typing over it. Removed players can rejoin by scanning again.</p><div id="plList"></div></dialog>
+
+<style>
+#phone{min-height:100dvh;display:flex;flex-direction:column;padding:14px 16px max(16px,env(safe-area-inset-bottom));max-width:560px;margin:auto;gap:12px}
+#pTop{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:18px}#pTop span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pBody{flex:1;display:flex;flex-direction:column;gap:12px}
+#pBody .mid{margin:auto;text-align:center;display:grid;gap:12px;width:100%}#pBody .mid h2{font-size:clamp(34px,11vw,56px);overflow-wrap:anywhere}#pBody .mid p{margin:0;font-size:19px}
+.pq{font-weight:800;font-size:21px;line-height:1.2}
+.pb{flex:1;display:flex;align-items:center;gap:14px;text-align:left;background:var(--c);color:var(--deep);border-radius:18px;min-height:76px;font-size:21px;font-weight:800;overflow-wrap:anywhere}
+.pb b{font:400 26px "Bowlby One",Impact,sans-serif;flex:none;width:1.2em}
+.pb:disabled{opacity:.25}.pb.mine{opacity:1;box-shadow:0 0 0 5px #fff}
+.tbar{height:12px;border-radius:9px;background:var(--deep);overflow:hidden}.tbar i{display:block;height:100%;background:var(--bulb)}
+#pMsg{position:fixed;inset:auto 12px 16px;background:#fff;color:var(--deep);border-radius:16px;padding:18px;font-weight:800;font-size:20px;text-align:center;z-index:9}
+#pConn{color:var(--soft);text-align:center;font-size:15px}
+.good{background:#1c7a2d!important}.bad{background:#8d1029!important}
+</style>
+<main id="phone" hidden><div id="pTop"><span id="pName">Trivia Night</span><span id="pScore"></span></div><div id="pBody"></div><div id="pConn" role="status"></div><div id="pMsg" role="alert" hidden></div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ---------- starter questions: question | right | wrong | wrong | wrong ---------- */
+const STARTER={
+"General knowledge":`What is the largest ocean on Earth?|Pacific|Atlantic|Indian|Arctic
+How many bones does a typical adult human have?|206|186|226|256
+Which planet is closest to the Sun?|Mercury|Venus|Mars|Earth
+What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth
+Who painted the Mona Lisa?|Leonardo da Vinci|Michelangelo|Raphael|Vincent van Gogh
+What is the chemical symbol for gold?|Au|Ag|Go|Gd
+Which U.S. state is the largest by area?|Alaska|Texas|California|Montana
+How many strings does a standard violin have?|Four|Five|Six|Eight
+What gas do plants take in from the air to make food?|Carbon dioxide|Oxygen|Nitrogen|Helium
+In what year did Apollo 11 land on the Moon?|1969|1965|1972|1959
+What is the fastest land animal?|Cheetah|Lion|Pronghorn|Greyhound
+Which country gave the Statue of Liberty to the United States?|France|England|Italy|Spain
+What is the main ingredient in traditional hummus?|Chickpeas|Lentils|Black beans|Peanuts
+How many sides does a hexagon have?|Six|Five|Seven|Eight
+Which river runs through the Grand Canyon?|Colorado River|Rio Grande|Missouri River|Snake River
+What is a baby kangaroo called?|Joey|Cub|Kit|Pup
+Who was the first President of the United States?|George Washington|John Adams|Thomas Jefferson|Benjamin Franklin
+What is the hardest natural substance?|Diamond|Quartz|Granite|Iron
+Which month has the fewest days?|February|April|June|November
+What does a barometer measure?|Air pressure|Temperature|Wind speed|Humidity`,
+"Sports":`How many players from one team are on a basketball court at once?|Five|Six|Seven|Nine
+How high is a regulation basketball rim?|10 feet|9 feet|11 feet|12 feet
+How far is a high school free throw line from the backboard?|15 feet|12 feet|18 feet|19 feet
+How many points is a touchdown worth before the extra point?|Six|Seven|Three|Five
+How long is a football field, not counting the end zones?|100 yards|120 yards|90 yards|110 yards
+How many innings are in a regulation Major League Baseball game?|Nine|Seven|Eight|Ten
+How many outs are in a full inning of baseball, both halves counted?|Six|Three|Nine|Four
+What do you call three goals by one player in a hockey game?|Hat trick|Triple crown|Turkey|Grand slam
+In bowling, what are three strikes in a row called?|A turkey|A hat trick|A trio|An eagle
+How many rings are on the Olympic flag?|Five|Four|Six|Seven
+In golf, what is one stroke under par called?|Birdie|Bogey|Eagle|Albatross
+Who invented basketball?|James Naismith|Abner Doubleday|Walter Camp|Phog Allen
+What color jersey does the overall leader of the Tour de France wear?|Yellow|Green|White|Red
+How many players from one team are on the field in baseball defense?|Nine|Eight|Ten|Eleven
+What is a score of zero called in tennis?|Love|Nil|Deuce|Ace`,
+"New Year's Eve":`Which song is traditionally sung at midnight on New Year's Eve?|Auld Lang Syne|Jingle Bells|Silent Night|America the Beautiful
+In which New York City spot does the famous ball drop?|Times Square|Central Park|Union Square|Rockefeller Center
+In what year did the first Times Square ball drop happen?|1907|1945|1886|1969
+In Spain, people eat 12 of what fruit at midnight?|Grapes|Cherries|Olives|Strawberries
+January is widely said to be named for which Roman god?|Janus|Jupiter|Mars|Neptune
+What do many Southerners eat on New Year's Day for luck?|Black-eyed peas|Sweet corn|Baked beans|Boiled peanuts
+Which California city hosts the Rose Parade?|Pasadena|San Diego|Anaheim|Sacramento
+When it is midnight in New York, what time is it in Los Angeles?|9 p.m.|10 p.m.|11 p.m.|3 a.m.
+What is New Year's Eve called in Scotland?|Hogmanay|Burns Night|Boxing Day|Samhain
+Which of these is among the first places to reach the New Year?|Kiribati|Hawaii|Iceland|Brazil
+Which poet is credited with writing down Auld Lang Syne?|Robert Burns|William Wordsworth|Robert Frost|Edgar Allan Poe
+How many seconds are in the last minute of a normal year?|60|100|30|90`,
+"Kids and family":`How many legs does a spider have?|Eight|Six|Ten|Four
+What color do you get by mixing blue and yellow paint?|Green|Purple|Orange|Brown
+Which planet is known for its bright, wide rings?|Saturn|Mars|Venus|Mercury
+What do caterpillars turn into?|Butterflies or moths|Beetles|Bees|Dragonflies
+How many days are in a week?|Seven|Five|Six|Ten
+What is frozen water called?|Ice|Steam|Fog|Dew
+Which animal is the tallest in the world?|Giraffe|Elephant|Ostrich|Camel
+How many cents are in a quarter?|25|10|50|15
+True or false: a shark is a fish.|True|False
+What do bees make?|Honey|Milk|Maple syrup|Cotton
+Which shape has three sides?|Triangle|Square|Circle|Pentagon
+What is the closest star to Earth?|The Sun|The North Star|Sirius|The Moon`};
+const parseStarter=t=>t.split('\n').map(l=>l.split('|'));
+
+/* ---------- helpers ---------- */
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{const v=localStorage.getItem('tn.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tn.'+k,JSON.stringify(v))}catch(e){}}};
+const L='ABCD', fmt=n=>Number(n||0).toLocaleString('en-US'), rnd=n=>Math.floor(Math.random()*n);
+const code=n=>Array.from({length:n},()=>'BCDFGHJKLMNPQRSTVWXZ'[rnd(20)]).join('');
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const PRE='trivnight-', OPTS=window.PEER_OPTS||{}, PREVIEW=/claude/.test(location.hostname);
+const ring=(n,on)=>Array.from({length:n},(_,i)=>{const a=(i/n)*6.2832-1.5708;return `<circle class="bulb${i<on?' on':''}" cx="${(100+86*Math.cos(a)).toFixed(1)}" cy="${(100+86*Math.sin(a)).toFixed(1)}" r="8"/>`}).join('');
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+
+/* ================= HOST ================= */
+function host(){
+  $('host').hidden=false;
+  let sets=store.get('sets',null)||Object.entries(STARTER).map(([name,t])=>({id:code(8),name,q:parseStarter(t)}));
+  const cfg=Object.assign({set:sets[0].id,n:10,t:20,pen:250,rand:true,lb:true,auto:false,mus:45,sfx:80},store.get('cfg',{}));
+  let room=store.get('room',null)||{code:code(5),key:code(8)}; store.set('room',room);
+  const saved=store.get('game',null);
+  let G=saved&&Date.now()-saved.at<6*36e5?saved:{phase:'lobby',qi:-1,list:[],ans:{},pl:{}};
+  if(G.phase==='choices'){G.phase='question';G.ans={}}
+  for(const p of Object.values(G.pl))p.on=!!p.bot;
+  const conns=new Map(), remotes=new Set(); let netMsg='Connecting phones…', autoAt=0, lastSec=-1, botT=[];
+  const save=()=>{G.at=Date.now();store.set('game',G)}, saveCfg=()=>store.set('cfg',cfg);
+  const cur=()=>G.list[G.qi], ranked=()=>Object.entries(G.pl).sort((a,b)=>b[1].score-a[1].score||a[1].name.localeCompare(b[1].name));
+  const active=()=>Object.values(G.pl).filter(p=>p.on), left=()=>Math.max(0,G.end-Date.now());
+  const joinUrl=()=>location.href.split('#')[0]+'#'+room.code;
+  const setNow=()=>sets.find(s=>s.id===cfg.set)||sets[0];
+  const usable=s=>s.q.filter(r=>r[0]?.trim()&&r[1]?.trim()&&r.slice(2,5).some(x=>x?.trim()));
+
+  /* --- sound, all synthesized --- */
+  let ac,mg,sg,musT;
+  function audio(){if(!ac){try{ac=new (window.AudioContext||webkitAudioContext)();mg=ac.createGain();sg=ac.createGain();mg.connect(ac.destination);sg.connect(ac.destination);vol()}catch(e){}}ac?.state==='suspended'&&ac.resume()}
+  function vol(){if(ac){mg.gain.value=cfg.mus/100*.5;sg.gain.value=cfg.sfx/100*.7}}
+  function note(f,at,d,type='triangle',v=.3,out=sg){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g).connect(out);o.start(at);o.stop(at+d+.02)}
+  const seq=(ns,step,d,type,v)=>{if(ac)ns.forEach((n,i)=>note(n,ac.currentTime+i*step,d,type,v))};
+  const fx={q:()=>seq([392,523,659],.09,.35),show:()=>seq([330,440,554,659],.07,.25,'square',.12),tick:()=>seq([1200],0,.06,'square',.12),end:()=>seq([220,165],.18,.5,'sawtooth',.2),guess:()=>seq([523,494,523,587],.08,.2),right:()=>seq([523,659,784,1047],.1,.6),lb:()=>seq([392,494,587,784],.08,.3),join:()=>seq([660,880],.07,.15),win:()=>seq([523,523,523,698,880,784,880,1047],.16,.7,'triangle',.35)};
+  function music(on){clearInterval(musT);if(!on||!ac)return;let i=0,t=ac.currentTime+.05;const bass=[110,110,131,98],arp=[0,7,12,15,12,7,10,7];
+    musT=setInterval(()=>{if(t<ac.currentTime-.5)t=ac.currentTime+.05;while(t<ac.currentTime+.3){const b=bass[(i>>3)%4];if(i%4===0)note(b,t,.4,'triangle',.5,mg);note(b*2*2**(arp[i%8]/12),t,.16,'square',.09,mg);if(i%4===2)note(5200,t,.03,'square',.05,mg);t+=.15;i++}},100)}
+
+  /* --- game flow --- */
+  const NEXT={lobby:'Start the game',question:'Show choices',choices:'Show guesses',guesses:'Show the answer',board:'Next question',win:'Play again'};
+  const isLast=()=>G.qi>=G.list.length-1;
+  const nextLabel=()=>G.phase==='correct'?(isLast()?'Crown the winner':cfg.lb?'Leaderboard':'Next question'):NEXT[G.phase];
+  function build(){let q=usable(setNow());if(cfg.rand)q=shuf(q);
+    G.list=q.slice(0,Math.max(1,cfg.n)).map(r=>{const right=r[1].trim(),o=[right,...r.slice(2,5).map(x=>x?.trim()).filter(Boolean)],c=o.length===2&&/^(true|false)$/i.test(right)?['True','False']:shuf(o);
+      return{q:r[0].trim(),c,a:c.findIndex(x=>x.toLowerCase()===right.toLowerCase())}});return G.list.length}
+  function go(p){G.phase=p;botT.forEach(clearTimeout);botT=[];music(false);autoAt=0;
+    if(p==='question'){G.ans={};fx.q()}
+    if(p==='choices'){G.dur=cfg.t*1000;G.end=Date.now()+G.dur;lastSec=-1;fx.show();music(true);bots()}
+    if(p==='guesses')fx.guess();
+    if(p==='correct'){score();fx.right()} if(p==='board')fx.lb(); if(p==='win'){fx.win();confetti()} else $('conf').hidden=true;
+    if(cfg.auto&&!['lobby','win','choices'].includes(p))autoAt=Date.now()+({question:3500,guesses:3000,correct:5000,board:5000})[p];
+    save();draw();sendAll()}
+  function advance(){audio();const p=G.phase;
+    if(p==='lobby'||p==='win'){if(!build()){openQs();$('eMsg').textContent='This set needs at least one finished question.';return}Object.values(G.pl).forEach(x=>{x.score=0;x.d=0;x.streak=0});G.qi=0;return go('question')}
+    if(p==='question')return go('choices'); if(p==='choices')return go('guesses'); if(p==='guesses')return go('correct');
+    if(p==='correct'){if(isLast())return go('win');if(cfg.lb)return go('board')}
+    G.qi++;go('question')}
+  function score(){const q=cur();for(const [id,p] of Object.entries(G.pl)){const a=G.ans[id];p.d=0;
+    if(a){if(a.i===q.a){p.d=Math.round((1000-500*Math.min(1,a.ms/G.dur))/10)*10;p.streak=(p.streak||0)+1}else{p.d=-Math.min(p.score,cfg.pen);p.streak=0}}else p.streak=0;p.score+=p.d}}
+  function answer(id,i,ms){const p=G.pl[id];if(!p||G.phase!=='choices'||G.ans[id]||left()<=0||!Number.isInteger(i)||i<0||i>=cur().c.length)return false;
+    const seen=G.dur-left();G.ans[id]={i,ms:Number.isFinite(ms)?Math.min(seen,Math.max(seen-1500,ms,0)):seen}; // trust phone timing only within 1.5 s, to cancel network lag
+    count();if(active().length&&Object.keys(G.pl).every(k=>!G.pl[k].on||G.ans[k]))setTimeout(()=>{if(G.phase==='choices')go('guesses')},600);return true}
+  function bots(){for(const [id,p] of Object.entries(G.pl))if(p.bot)botT.push(setTimeout(()=>{const q=cur();answer(id,Math.random()<.6?q.a:rnd(q.c.length))},1500+Math.random()*cfg.t*650))}
+  function count(){const n=Object.keys(G.ans).length,e=$('cnt');if(e)e.textContent=`${n} of ${active().length} locked in`;sendRemotes()}
+  setInterval(()=>{if(G.phase==='choices'){const ms=left(),s=Math.ceil(ms/1000),on=Math.ceil(ms/G.dur*20);const t=$('ct');if(t){t.textContent=s;document.querySelectorAll('#clock .bulb').forEach((b,i)=>b.classList.toggle('on',i<on))}
+      if(s!==lastSec){lastSec=s;if(s<=5&&s>0)fx.tick()} if(ms<=0){fx.end();go('guesses')}}
+    else if(autoAt&&Date.now()>autoAt&&!document.querySelector('dialog[open]'))advance()},100);
+
+  /* --- drawing --- */
+  const lbHtml=(rows,n)=>`<ol class="${n>10?'two':''}">${rows.slice(0,n).map(([,p],i)=>`<li>${i+1}<span>${esc(p.name)}</span>${p.d?`<em>${p.d>0?'+':'−'}${fmt(Math.abs(p.d))}</em>`:''}<b>${fmt(p.score)}</b></li>`).join('')}</ol>`;
+  function draw(){const q=cur(),p=G.phase,st=$('stage');
+    $('tQ').hidden=p==='lobby'||p==='win';$('tQ').textContent=`Question ${G.qi+1} of ${G.list.length}`;$('tRoom').hidden=p==='lobby';$('tRoom').textContent='Room '+room.code;chips();
+    if(p==='lobby'){st.innerHTML=`<div class="lobby"><div><h2>Grab your phone</h2><p>Scan the code, pick a name, and get ready. Fast right answers score the most.</p><div class="code">${room.code}</div><p id="net"></p><div class="names" id="names"></div></div><div class="ringbox"><svg viewBox="0 0 200 200" aria-hidden="true">${ring(24,24)}</svg><div id="qr"></div></div></div>`;qr('qr',joinUrl());names()}
+    else if(p==='question')st.innerHTML=`<div class="ask solo"><h2>${esc(q.q)}</h2></div>`;
+    else if(['choices','guesses','correct'].includes(p)){const n=q.c.map((_,i)=>Object.values(G.ans).filter(a=>a.i===i).length),tot=Math.max(1,n.reduce((a,b)=>a+b,0)),rev=p!=='choices',on=Math.ceil(left()/G.dur*20);
+      let note='';if(p==='choices')note=`<span id="cnt"></span>`;if(p==='correct'){const f=Object.entries(G.ans).filter(([k,a])=>a.i===q.a&&G.pl[k]).sort((a,b)=>a[1].ms-b[1].ms)[0];note=f?`Fastest: ${esc(G.pl[f[0]].name)} in ${(f[1].ms/1000).toFixed(1)} seconds`:'Nobody got that one'}
+      st.innerHTML=`<div class="play"><div class="ask"><h2>${esc(q.q)}</h2>${p==='choices'?`<svg id="clock" viewBox="0 0 200 200" role="timer">${ring(20,on)}<text id="ct" x="100" y="122" text-anchor="middle">${Math.ceil(left()/1000)}</text></svg>`:''}</div><div class="opts">${q.c.map((c,i)=>`<div class="opt ${p==='correct'?(i===q.a?'yes':'no'):''}" style="--c:var(--c${i});${rev?'animation:none':`animation-delay:${i*.08}s`}"><b>${L[i]}</b><span class="t">${esc(c)}</span>${rev?`<span class="n">${n[i]}</span><i style="width:${n[i]/tot*100}%"></i>`:''}</div>`).join('')}</div><div class="note">${note}</div></div>`;if(p==='choices')count()}
+    else if(p==='board'){const r=ranked();st.innerHTML=`<div class="lb"><h2>Leaderboard</h2>${r.length?lbHtml(r,20>r.length?r.length:20):'<p class="note">No players yet</p>'}</div>`}
+    else if(p==='win'){const r=ranked();const top=r.length?r.filter(x=>x[1].score===r[0][1].score):[];const pod=[1,0,2].filter(i=>r[i]);
+      st.innerHTML=`<div class="win"><div class="big" style="font-size:clamp(22px,3vw,40px)">${top.length>1?"It's a tie!":'Your champion'}</div><h2>${top.length?top.slice(0,3).map(x=>esc(x[1].name)).join(' & '):'Nobody'}</h2><div class="pod">${pod.map(i=>`<div style="--c:var(--c${[3,1,0][i]});padding-bottom:${[13,7,3][i]}vh"><b>${ord(top.length>1&&i<top.length?1:i+1)}</b>${esc(r[i][1].name)}<br>${fmt(r[i][1].score)}</div>`).join('')}</div></div>`}
+    $('steps').innerHTML=[['question','Question'],['choices','Choices'],['guesses','Guesses'],['correct','Answer']].map(([k,t],i,a)=>`<button data-s="${k}" class="${k===p?'cur':''}" ${a.findIndex(x=>x[0]===p)===i-1&&i>0?'':'disabled'}>${t}</button>`).join('');
+    $('next').textContent=nextLabel();if($('dPl').open)players()}
+  function chips(){$('tP').textContent=active().length+(active().length===1?' player':' players');names()}
+  function names(){const e=$('names');if(e){e.innerHTML=Object.values(G.pl).map(p=>`<span class="${p.on?'':'off'}">${esc(p.name)}</span>`).join('');$('net').textContent=netMsg}}
+  function qr(id,u){const e=$(id);e.innerHTML='';if(PREVIEW){e.textContent='The join code shows here once this is on your site';return}try{new QRCode(e,{text:u,width:400,height:400,correctLevel:QRCode.CorrectLevel.M});e.removeAttribute('title')}catch(x){e.textContent='Go to '+u}}
+  function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('conf'),x=c.getContext('2d');c.hidden=false;c.width=innerWidth;c.height=innerHeight;const col=['#ff8427','#22cbd0','#ff77b0','#ffd640','#fff'],P=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,s:6+Math.random()*9,v:2+Math.random()*4,a:Math.random()*6,c:col[rnd(5)]})),t0=Date.now();
+    (function f(){if(c.hidden||G.phase!=='win')return;x.clearRect(0,0,c.width,c.height);const fade=Date.now()-t0>9000;let live=0;for(const p of P){p.y+=p.v;p.a+=.08;if(p.y>c.height){if(fade)continue;p.y=-20}live++;x.fillStyle=p.c;x.fillRect(p.x+Math.sin(p.a)*14,p.y,p.s,p.s*Math.abs(Math.cos(p.a))+1)}if(live)requestAnimationFrame(f);else c.hidden=true})()}
+
+  /* --- phones --- */
+  const send=(c,m)=>{try{c.open&&c.send(m)}catch(e){}};
+  function stateFor(id,rank,tot){const p=G.pl[id],q=cur(),ph=G.phase,a=G.ans[id];return{k:'s',ph,qi:G.qi,name:p.name,score:p.score,rank,tot,q:q&&ph!=='lobby'?q.q:'',c:['choices','guesses','correct'].includes(ph)?q.c:null,left:ph==='choices'?left():0,dur:G.dur,mine:a?a.i:-1,a:ph==='correct'?q.a:-1,d:p.d||0,streak:p.streak||0}}
+  function sendAll(){const r=ranked(),pos={};r.forEach(([id,p],i)=>pos[id]=i&&r[i-1][1].score===p.score?pos[r[i-1][0]]:i+1);for(const [id,c] of conns)if(G.pl[id])send(c,stateFor(id,pos[id],r.length));sendRemotes()}
+  const sendOne=id=>{const r=ranked(),me=G.pl[id];if(me&&conns.has(id))send(conns.get(id),stateFor(id,r.filter(x=>x[1].score>me.score).length+1,r.length))};
+  function sendRemotes(){const q=cur(),m={k:'r',ph:G.phase,next:nextLabel(),q:q?.q||'',c:q?.c||[],a:q?q.a:-1,n:Object.keys(G.ans).length,tot:active().length,qi:G.qi,len:G.list.length};remotes.forEach(c=>send(c,m))}
+  function blast(t){t=t.trim().slice(0,80);if(t)conns.forEach(c=>send(c,{k:'m',t}))}
+  function uniq(n,id){n=String(n||'').replace(/\s+/g,' ').trim().slice(0,18)||'Player';let o=n,i=2;while(Object.entries(G.pl).some(([k,p])=>k!==id&&p.name.toLowerCase()===o.toLowerCase()))o=n+' '+i++;return o}
+  let peer;
+  function net(m){netMsg=m;names()}
+  function start(){if(PREVIEW)return net('Preview only: phones can join once this is on your site. Add practice players in Setup to try it.');
+    if(typeof Peer==='undefined')return net('Could not load the phone connection. Check the internet and reload.');
+    const mine=peer=new Peer(PRE+room.code,OPTS);
+    mine.on('open',()=>net('Phones can join now'));
+    mine.on('error',e=>{if(mine!==peer)return;if(e.type==='unavailable-id'){net('This room is open in another tab, or just closed. Trying again…');setTimeout(()=>{if(mine===peer){mine.destroy();start()}},3000)}else if(e.type!=='peer-unavailable'){net('Connection trouble. Trying again…');setTimeout(()=>{if(mine===peer&&!mine.open){mine.destroy();start()}},3000)}});
+    mine.on('disconnected',()=>setTimeout(()=>{if(mine===peer&&!mine.destroyed)try{mine.reconnect()}catch(e){}},1500));
+    mine.on('connection',c=>{let id=null;
+      c.on('data',m=>{if(!m||typeof m!=='object')return;
+        if(m.k==='remote'){if(m.key===room.key){remotes.add(c);sendRemotes()}else send(c,{k:'bad'});return}
+        if(remotes.has(c)){if(m.k==='next'&&m.ph===G.phase&&m.qi===G.qi)advance();if(m.k==='msg')blast(String(m.t||''));return}
+        if(m.k==='join'&&typeof m.id==='string'&&/^[A-Z]{12}$/.test(m.id)){id=m.id;const old=conns.get(id);conns.set(id,c);if(old&&old!==c)old.close();
+          const p=G.pl[id];if(p){p.on=true;if(m.name)p.name=uniq(m.name,id)}else{G.pl[id]={name:uniq(m.name,id),score:0,d:0,on:true};fx.join()}
+          save();chips();sendOne(id);count()}
+        if(m.k==='a'&&id){answer(id,m.i,m.ms);sendOne(id)}});
+      const bye=()=>{remotes.delete(c);if(id&&conns.get(id)===c){conns.delete(id);if(G.pl[id])G.pl[id].on=false;chips();count()}};c.on('close',bye);c.on('error',bye)})}
+  setInterval(()=>{for(const c of [...conns.values(),...remotes])send(c,{k:'p'})},4000);
+  start();
+
+  /* --- setup --- */
+  const arm=(b,fn)=>{const t=b.textContent;let on=0;b.onclick=()=>{if(on){on=0;b.textContent=t;fn()}else{on=1;b.textContent='Tap again to confirm';setTimeout(()=>{on=0;b.textContent=t},3000)}}};
+  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  const setOpts=e=>{e.innerHTML=sets.map(s=>`<option value="${s.id}">${esc(s.name)} (${usable(s).length})</option>`).join('')};
+  $('bSetup').onclick=()=>{setOpts($('sSet'));$('sSet').value=setNow().id;for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).value=cfg[k];for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).checked=cfg[k];qr('rqr',joinUrl()+'-'+room.key);$('bToss').disabled=!['question','choices','guesses','correct'].includes(G.phase);$('dSetup').showModal()};
+  $('sSet').onchange=e=>{cfg.set=e.target.value;saveCfg()};
+  for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).oninput=e=>{const v=e.target;if(v.value===''||!v.checkValidity()&&!v.validity.stepMismatch)return;cfg[k]=+v.value;saveCfg();vol()};
+  for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).onchange=e=>{cfg[k]=e.target.checked;saveCfg();$('next').textContent=nextLabel();if(k==='auto')autoAt=cfg.auto&&!['lobby','win','choices'].includes(G.phase)?Date.now()+3000:0};
+  $('fMsg').onsubmit=e=>{e.preventDefault();blast($('iMsg').value);$('iMsg').value=''};
+  $('bBots').onclick=()=>{const N=shuf(['Quiz Khalifa','Les Quizerables','The Know-It-Owls','Smarty Pints','Brain Freeze','Couch Coaches','Table for Two','Agatha Quiztie','Fact Hunters','Last Place Again','Nacho Average','Final Answer Club']).slice(0,8);N.forEach(n=>{const id=code(12);G.pl[id]={name:uniq(n,id),score:0,d:0,on:true,bot:true}});save();draw();$('dSetup').close()};
+  $('bToss').onclick=()=>{if(G.phase==='correct')Object.values(G.pl).forEach(p=>{p.score-=p.d;p.d=0});$('dSetup').close();if(isLast())return go('win');G.qi++;go('question')};
+  arm($('bNew'),()=>{Object.values(G.pl).forEach(p=>{p.score=0;p.d=0});G.qi=-1;G.list=[];G.ans={};$('dSetup').close();go('lobby')});
+  arm($('bClear'),()=>{conns.forEach(c=>{send(c,{k:'gone'});setTimeout(()=>c.close(),300)});conns.clear();remotes.forEach(c=>c.close());remotes.clear();G={phase:'lobby',qi:-1,list:[],ans:{},pl:{}};room={code:code(5),key:code(8)};store.set('room',room);const o=peer;peer=null;setTimeout(()=>o?.destroy(),500);netMsg='Connecting phones…';start();$('dSetup').close();go('lobby')});
+
+  /* --- players --- */
+  function players(){$('plList').innerHTML=ranked().map(([id,p])=>`<div class="pl"><span>${esc(p.name)}${p.on?'':' (away)'}</span><input type="number" id="sc${id}" data-i="${id}" value="${p.score}" aria-label="Score"><button data-k="${id}">Remove</button></div>`).join('')||'<p>Nobody has joined yet.</p>'}
+  $('bPl').onclick=()=>{players();$('dPl').showModal()};
+  $('plList').onchange=e=>{const p=G.pl[e.target.dataset.i];if(p){p.score=Math.round(+e.target.value)||0;save();sendAll();if(['board','win'].includes(G.phase))draw()}};
+  $('plList').onclick=e=>{const id=e.target.dataset.k;if(!id)return;const c=conns.get(id);if(c){send(c,{k:'gone'});setTimeout(()=>c.close(),300);conns.delete(id)}delete G.pl[id];delete G.ans[id];save();players();draw()};
+
+  /* --- question editor --- */
+  let ed=null;const eSave=()=>store.set('sets',sets), say=t=>{$('eMsg').textContent=t;setTimeout(()=>$('eMsg').textContent='',3500)};
+  function rows(){$('eList').innerHTML=ed.q.map((r,i)=>`<div class="qi" data-i="${i}"><div class="w"><input id="q${i}_0" data-c="0" value="${esc(r[0])}" placeholder="Question" aria-label="Question ${i+1}"><button data-del aria-label="Delete question ${i+1}">Delete</button></div>${[1,2,3,4].map(c=>`<input id="q${i}_${c}" data-c="${c}" class="${c===1?'right':''}" value="${esc(r[c])}" placeholder="${c===1?'Right answer':'Wrong answer'+(c>2?' (optional)':'')}" aria-label="${c===1?'Right answer':'Wrong answer'}">`).join('')}</div>`).join('')}
+  function openSet(s){ed=s;setOpts($('eSet'));$('eSet').value=s.id;$('eName').value=s.name;rows()}
+  function openQs(){openSet(setNow());if(!$('dQs').open)$('dQs').showModal()}
+  $('bQs').onclick=openQs;$('eSet').onchange=e=>openSet(sets.find(s=>s.id===e.target.value));
+  $('eName').oninput=e=>{ed.name=e.target.value||'Untitled';eSave();setOpts($('eSet'));$('eSet').value=ed.id};
+  $('eNew').onclick=()=>{const s={id:code(8),name:'My questions',q:[['','','','','']]};sets.push(s);cfg.set=s.id;saveCfg();eSave();openSet(s);$('eName').select()};
+  arm($('eDel'),()=>{if(sets.length<2)return say('Keep at least one set.');sets=sets.filter(s=>s!==ed);if(cfg.set===ed.id){cfg.set=sets[0].id;saveCfg()}eSave();openSet(sets[0])});
+  $('eAdd').onclick=()=>{ed.q.unshift(['','','','','']);eSave();rows();$('q0_0').focus()};
+  $('eList').oninput=e=>{const b=e.target.closest('.qi');if(b){ed.q[b.dataset.i][e.target.dataset.c]=e.target.value;eSave()}};
+  $('eList').onclick=e=>{if('del' in e.target.dataset){ed.q.splice(+e.target.closest('.qi').dataset.i,1);eSave();rows()}};
+  function parse(t){t=t.replace(/^\uFEFF/,'');const d=t.includes('\t')?'\t':',',out=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&c==='')q=true;else if(h===d){r.push(c);c=''}else if(h==='\n'||h==='\r'){if(h==='\r'&&t[i+1]==='\n')i++;r.push(c);out.push(r);r=[];c=''}else c+=h}r.push(c);out.push(r);
+    return out.map(x=>x.slice(0,5).map(s=>s.replace(/\s+/g,' ').trim())).filter((x,i)=>x[0]&&x[1]&&x[2]&&!(i===0&&/^questions?$/i.test(x[0])))}
+  function add(t){const r=parse(t);ed.q=ed.q.filter(x=>x.some(y=>y)).concat(r);eSave();openSet(ed);say(r.length?`Added ${r.length} question${r.length>1?'s':''}`:'No rows with a question and at least two answers were found.');return r.length}
+  $('eAddPaste').onclick=()=>{if(add($('ePaste').value))$('ePaste').value=''};
+  $('eFile').onchange=async e=>{const f=e.target.files[0];if(f)add(await f.text());e.target.value=''};
+  const tsv=()=>['Question\tRight answer\tWrong\tWrong\tWrong',...ed.q.map(r=>[0,1,2,3,4].map(i=>(r[i]||'').replace(/\s+/g,' ')).join('\t'))].join('\n');
+  $('eCopy').onclick=()=>navigator.clipboard.writeText(tsv()).then(()=>say('Copied. Paste into Google Sheets.'),()=>say('Copy was blocked by the browser.'));
+  if(PREVIEW)$('eDown').hidden=true;$('eDown').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tsv()],{type:'text/tab-separated-values'}));a.download=ed.name.replace(/[^\w -]/g,'')+'.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  $('dQs').onclose=()=>{cfg.set=ed.id;saveCfg()};
+
+  /* --- controls --- */
+  $('next').onclick=advance;$('steps').onclick=e=>{if(e.target.dataset.s)advance()};
+  const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});if(!document.documentElement.requestFullscreen||PREVIEW)$('bFull').hidden=true;$('bFull').onclick=full;
+  addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();if([' ','arrowright','pagedown'].includes(k)||k==='enter'&&e.target===document.body){e.preventDefault();advance()}if(k==='h')document.body.classList.toggle('clean');if(k==='f')full()});
+  addEventListener('keyup',e=>{if(e.key===' '&&!document.querySelector('dialog[open]'))e.preventDefault()});
+  addEventListener('pointerdown',()=>{audio();navigator.wakeLock?.request('screen').catch(()=>{})});
+  draw();
+}
+
+/* ================= PHONE (player or remote) ================= */
+function phone(rm,key){
+  $('phone').hidden=false;const B=$('pBody');
+  let me=store.get('me',null)||{id:code(12),name:''};let peer,conn,S=null,seen=Date.now(),tm,t0=0,pend=-1,joined=!!me.name&&store.get('room.in','')===rm,stop=false,msgT;
+  const tx=m=>{try{conn?.open&&conn.send(m)}catch(e){}}, status=t=>$('pConn').textContent=t;
+  function hello(){key?tx({k:'remote',key}):joined&&tx({k:'join',id:me.id,name:me.name})}
+  function connect(){if(stop)return;if(typeof Peer==='undefined')return status('Could not load. Check your internet and reload.');clearTimeout(tm);try{peer?.destroy()}catch(e){}seen=Date.now();status('Connecting…');
+    const p=peer=new Peer(OPTS);p.on('open',()=>{conn=p.connect(PRE+rm,{reliable:true});conn.on('open',()=>{if(p!==peer)return;status('');seen=Date.now();hello()});conn.on('data',got);conn.on('close',()=>p===peer&&again())});p.on('error',e=>{if(p!==peer)return;again(e.type==='peer-unavailable'?`Can't find room ${rm}. Is the big screen open?`:'')})}
+  function again(t){if(stop)return;status(t||'Reconnecting…');clearTimeout(tm);tm=setTimeout(connect,2000)}
+  setInterval(()=>{if(!stop&&Date.now()-seen>12000)connect()},3000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop&&(!conn?.open||Date.now()-seen>6000))connect()});
+  function got(m){seen=Date.now();if(!m)return;
+    if(m.k==='s'){const fresh=!S||S.qi!==m.qi||S.ph!==m.ph;if(fresh)pend=-1;if(m.ph==='choices'&&(fresh||!t0))t0=Date.now()-(m.dur-m.left);S=m;S.end=Date.now()+m.left;draw();if(fresh&&m.ph==='correct')navigator.vibrate?.(m.mine===m.a?[60,40,60]:200)}
+    if(m.k==='r'){S=m;drawR()} if(m.k==='bad'){stop=true;mid('Old link','Scan the host remote code again from Setup.')}
+    if(m.k==='gone'){stop=true;joined=false;store.set('room.in','');mid('See you later','The host closed your spot. Scan the code on the screen to rejoin.')}
+    if(m.k==='m'){$('pMsg').textContent=m.t;$('pMsg').hidden=false;navigator.vibrate?.(100);clearTimeout(msgT);msgT=setTimeout(()=>$('pMsg').hidden=true,8000)}}
+  const bg=c=>{document.body.classList.remove('good','bad');c&&document.body.classList.add(c)};
+  function mid(h,p,c){bg(c);B.innerHTML=`<div class="mid"><h2>${esc(h)}</h2><p>${esc(p)}</p></div>`}
+  function form(){B.innerHTML=`<form class="mid" id="jf"><h2>Who's playing?</h2><label for="jn">Your name or team name</label><input id="jn" maxlength="18" autocomplete="off" value="${esc(me.name)}"><button class="go" style="min-height:60px;font-size:20px">I'm in</button><button type="button" class="line" id="jr">Pick a funny one for me</button></form>`;
+    $('jr').onclick=()=>$('jn').value=['Sleepy','Turbo','Captain','Sneaky','Grandma','Atomic','Salty','Disco','Professor','Lucky'][rnd(10)]+' '+['Waffle','Raccoon','Pickle','Llama','Nugget','Badger','Biscuit','Moose','Taco','Goose'][rnd(10)];
+    $('jf').onsubmit=e=>{e.preventDefault();const n=$('jn').value.trim();if(!n)return $('jn').focus();me.name=n;store.set('me',me);store.set('room.in',rm);joined=true;mid('Hang on','Getting you in…');hello()}}
+  function draw(){const s=S;$('pName').textContent=s.name;$('pScore').textContent=fmt(s.score)+' pts';
+    if(s.ph==='lobby')return mid("You're in!",'Watch the big screen. Your answer buttons show up here.');
+    if(s.ph==='question')return mid('Get ready',s.q);
+    if(s.ph==='board')return mid(ord(s.rank)+' place',`out of ${s.tot}`);
+    if(s.ph==='win')return mid(s.rank===1?'You won!':ord(s.rank)+' place',`Final score ${fmt(s.score)}`,s.rank===1?'good':'');
+    if(s.ph==='correct'){const right=s.c[s.a];if(s.mine<0)return mid('No answer',`It was ${right}.`);return s.mine===s.a?mid('Right!',`+${fmt(s.d)} points${s.streak>1?`. That's ${s.streak} in a row.`:''}`,'good'):mid('Not this time',`It was ${right}.${s.d?` ${fmt(s.d).replace('-','−')} points.`:''}`,'bad')}
+    bg();const m=s.mine>=0?s.mine:pend,lock=s.ph!=='choices'||m>=0;
+    B.innerHTML=`<div class="pq">${esc(s.q)}</div><div class="tbar"><i id="tb"></i></div>${s.c.map((c,i)=>`<button class="pb ${i===m?'mine':''}" style="--c:var(--c${i})" data-i="${i}" ${lock?'disabled':''}><b>${L[i]}</b>${esc(c)}</button>`).join('')}<div style="text-align:center;font-weight:700;min-height:1.5em">${s.ph==='guesses'?(m<0?"Time's up":'Locked in. Did you get it?'):m>=0?'Locked in':''}</div>`;bar()}
+  function bar(){const b=$('tb');if(b&&S?.ph)b.style.width=(S.ph==='choices'?Math.max(0,S.end-Date.now())/S.dur*100:0)+'%'}
+  setInterval(bar,100);
+  function drawR(){const s=S;$('pName').textContent='Host remote';$('pScore').textContent=s.tot+' playing';const live=!['lobby','win'].includes(s.ph);
+    B.innerHTML=(live?`<div>Question ${s.qi+1} of ${s.len}. ${s.n} of ${s.tot} answered.</div><div class="pq">${esc(s.q)}</div>${s.c.map((c,i)=>`<div style="padding:10px 14px;border-radius:12px;font-weight:700;background:${i===s.a?'#1c7a2d':'var(--panel)'}">${L[i]}. ${esc(c)}${i===s.a?' (right answer)':''}</div>`).join('')}`:'<div class="mid"><h2>'+(s.ph==='win'?'Game over':'Ready')+'</h2></div>')+`<button class="go" id="rn" style="margin-top:auto;min-height:96px;font-size:26px">${esc(s.next)}</button>`;
+    $('rn').onclick=()=>{$('rn').disabled=true;tx({k:'next',ph:s.ph,qi:s.qi})}}
+  B.onclick=e=>{const b=e.target.closest('.pb');if(!b||S?.ph!=='choices'||pend>=0||S.mine>=0)return;pend=+b.dataset.i;tx({k:'a',i:pend,ms:Date.now()-t0});navigator.vibrate?.(40);draw()};
+  if(key)mid('Host remote','Connecting to the big screen…');else if(joined)mid('Welcome back','Getting you in…');else form();
+  connect();
+}
+
+/* ================= start ================= */
+const m=location.hash.slice(1).toUpperCase().match(/^([A-Z]{5})(?:-([A-Z]{8}))?$/);
+addEventListener('hashchange',()=>location.reload());
+if(m)phone(m[1],m[2]);else if(PREVIEW||matchMedia('(min-width:900px)').matches)host();
+else{$('home').hidden=false;$('homeHost').onclick=()=>{$('home').hidden=true;host()};$('homeForm').onsubmit=e=>{e.preventDefault();const c=$('homeCode').value.trim().toUpperCase();if(/^[A-Z]{5}$/.test(c))location.hash=c;else $('homeErr').textContent='The code is five letters.'}}
+}
+</script>
+</body>
+</html>
