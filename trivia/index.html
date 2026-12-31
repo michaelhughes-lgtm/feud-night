@@ -404,8 +404,8 @@ function phone(rm,key){
   let me=store.get('me',null)||{id:code(12),name:''};let peer,conn,S=null,seen=Date.now(),tm,t0=0,pend=-1,joined=!!me.name&&store.get('room.in','')===rm,stop=false,msgT;
   const tx=m=>{try{conn?.open&&conn.send(m)}catch(e){}}, status=t=>$('pConn').textContent=t;
   function hello(){key?tx({k:'remote',key}):joined&&tx({k:'join',id:me.id,name:me.name})}
-  function connect(){if(stop)return;if(typeof Peer==='undefined')return status('Could not load. Check your internet and reload.');clearTimeout(tm);try{peer?.destroy()}catch(e){}seen=Date.now();status('Connecting…');
-    const p=peer=new Peer(OPTS);p.on('open',()=>{conn=p.connect(PRE+rm,{reliable:true});conn.on('open',()=>{if(p!==peer)return;status('');seen=Date.now();hello()});conn.on('data',got);conn.on('close',()=>p===peer&&again())});p.on('error',e=>{if(p!==peer)return;again(e.type==='peer-unavailable'?`Can't find room ${rm}. Is the big screen open?`:'')})}
+  function connect(){if(stop)return;if(typeof Peer==='undefined')return status('Could not load. Check your internet and reload.');clearTimeout(tm);const old=peer;peer=null;try{old?.destroy()}catch(e){}seen=Date.now();status('Connecting…');
+    const p=peer=new Peer(OPTS);p.on('open',()=>{conn=p.connect(PRE+rm,{reliable:true});conn.on('open',()=>{if(p!==peer)return;status('');seen=Date.now();hello()});conn.on('data',m=>p===peer&&got(m));conn.on('close',()=>p===peer&&again())});p.on('error',e=>{if(p!==peer||conn?.open)return;again(e.type==='peer-unavailable'?`Can't find room ${rm}. Is the big screen open?`:'')})}
   function again(t){if(stop)return;status(t||'Reconnecting…');clearTimeout(tm);tm=setTimeout(connect,2000)}
   setInterval(()=>{if(!stop&&Date.now()-seen>12000)connect()},3000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop&&(!conn?.open||Date.now()-seen>6000))connect()});
