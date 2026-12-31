@@ -120,7 +120,7 @@ dialog::backdrop{background:#1b0210cc}
 </style>
 <dialog id="dSetup"><div class="dh"><h2>Setup</h2><button data-x>Done</button></div>
   <div class="grid">
-    <label>Question set<select id="sSet"></select></label>
+    <label>Question set<select id="sSet"></select><span class="muted" id="sLeft" role="status"></span></label>
     <label>How many questions<input id="sN" type="number" min="1" max="200"></label>
     <label>Seconds to answer<input id="sT" type="number" min="5" max="120"></label>
     <label>Points lost for a wrong answer<input id="sPen" type="number" min="0" max="1000" step="50"></label>
@@ -130,10 +130,10 @@ dialog::backdrop{background:#1b0210cc}
     <label>Music<input type="range" id="sMus" min="0" max="100"></label>
     <label>Sound effects<input type="range" id="sSfx" min="0" max="100"></label>
   </div>
-  <p class="muted">Set, number of questions and order take effect at the next new game. A right answer is worth 1,000 points right away, falling to 500 as the clock runs out. Scores never drop below zero.</p>
+  <p class="muted">Every game uses questions you haven't played yet on this computer. When a set runs out, it starts over. Changes to the set, number and order take effect at the next new game. A right answer is worth 1,000 points right away, falling to 500 as the clock runs out. Scores never drop below zero.</p>
   <div class="sec"><h3>Message every phone</h3><form class="row" id="fMsg"><input id="iMsg" maxlength="80" placeholder="Pizza is here! Back in 5" aria-label="Message"><button class="go">Send for 8 seconds</button></form></div>
   <div class="sec"><h3>Host from your phone</h3><div class="row"><div id="rqr"></div><p class="muted" style="flex:1 1 220px">Scan this with your own phone to get a private remote with the Next button and the right answer. Open it before you put this screen on the projector, since anyone who scans it can run the game.</p></div></div>
-  <div class="sec"><h3>This game</h3><div class="row"><button id="bBots">Add 8 practice players</button><button id="bToss">Throw out this question</button><button id="bNew">Start over (keep players)</button><button id="bClear">New room (clear everyone)</button></div>
+  <div class="sec"><h3>This game</h3><div class="row"><button id="bBots">Add 8 practice players</button><button id="bFresh">Mark this set as not played</button><button id="bToss">Throw out this question</button><button id="bNew">Start over (keep players)</button><button id="bClear">New room (clear everyone)</button></div>
   <p class="muted">Shortcuts: Space or → next step, H hide the controls, F full screen.</p></div>
 </dialog>
 <dialog id="dQs"><div class="dh"><h2>Questions</h2><button data-x>Done</button></div>
@@ -166,276 +166,10 @@ dialog::backdrop{background:#1b0210cc}
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="questions.js"></script>
 <script>
 {
-/* ---------- starter questions: question | right | wrong | wrong | wrong ---------- */
-const STARTER={
-"General knowledge":`What is the largest ocean on Earth?|Pacific|Atlantic|Indian|Arctic
-How many bones does a typical adult human have?|206|186|226|256
-Which planet is closest to the Sun?|Mercury|Venus|Mars|Earth
-What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth
-Who painted the Mona Lisa?|Leonardo da Vinci|Michelangelo|Raphael|Vincent van Gogh
-What is the chemical symbol for gold?|Au|Ag|Go|Gd
-Which U.S. state is the largest by area?|Alaska|Texas|California|Montana
-How many strings does a standard violin have?|Four|Five|Six|Eight
-What gas do plants take in from the air to make food?|Carbon dioxide|Oxygen|Nitrogen|Helium
-In what year did Apollo 11 land on the Moon?|1969|1965|1972|1959
-What is the fastest land animal?|Cheetah|Lion|Pronghorn|Greyhound
-Which country gave the Statue of Liberty to the United States?|France|England|Italy|Spain
-What is the main ingredient in traditional hummus?|Chickpeas|Lentils|Black beans|Peanuts
-How many sides does a hexagon have?|Six|Five|Seven|Eight
-Which river runs through the Grand Canyon?|Colorado River|Rio Grande|Missouri River|Snake River
-What is a baby kangaroo called?|Joey|Cub|Kit|Pup
-Who was the first President of the United States?|George Washington|John Adams|Thomas Jefferson|Benjamin Franklin
-What is the hardest natural substance?|Diamond|Quartz|Granite|Iron
-Which month has the fewest days?|February|April|June|November
-What does a barometer measure?|Air pressure|Temperature|Wind speed|Humidity`,
-"Sports":`How many players from one team are on a basketball court at once?|Five|Six|Seven|Nine
-How high is a regulation basketball rim?|10 feet|9 feet|11 feet|12 feet
-How far is a high school free throw line from the backboard?|15 feet|12 feet|18 feet|19 feet
-How many points is a touchdown worth before the extra point?|Six|Seven|Three|Five
-How long is a football field, not counting the end zones?|100 yards|120 yards|90 yards|110 yards
-How many innings are in a regulation Major League Baseball game?|Nine|Seven|Eight|Ten
-How many outs are in a full inning of baseball, both halves counted?|Six|Three|Nine|Four
-What do you call three goals by one player in a hockey game?|Hat trick|Triple crown|Turkey|Grand slam
-In bowling, what are three strikes in a row called?|A turkey|A hat trick|A trio|An eagle
-How many rings are on the Olympic flag?|Five|Four|Six|Seven
-In golf, what is one stroke under par called?|Birdie|Bogey|Eagle|Albatross
-Who invented basketball?|James Naismith|Abner Doubleday|Walter Camp|Phog Allen
-What color jersey does the overall leader of the Tour de France wear?|Yellow|Green|White|Red
-How many players from one team are on the field in baseball defense?|Nine|Eight|Ten|Eleven
-What is a score of zero called in tennis?|Love|Nil|Deuce|Ace`,
-"New Year's Eve":`Which song is traditionally sung at midnight on New Year's Eve?|Auld Lang Syne|Jingle Bells|Silent Night|America the Beautiful
-In which New York City spot does the famous ball drop?|Times Square|Central Park|Union Square|Rockefeller Center
-In what year did the first Times Square ball drop happen?|1907|1945|1886|1969
-In Spain, people eat 12 of what fruit at midnight?|Grapes|Cherries|Olives|Strawberries
-January is widely said to be named for which Roman god?|Janus|Jupiter|Mars|Neptune
-What do many Southerners eat on New Year's Day for luck?|Black-eyed peas|Sweet corn|Baked beans|Boiled peanuts
-Which California city hosts the Rose Parade?|Pasadena|San Diego|Anaheim|Sacramento
-When it is midnight in New York, what time is it in Los Angeles?|9 p.m.|10 p.m.|11 p.m.|3 a.m.
-What is New Year's Eve called in Scotland?|Hogmanay|Burns Night|Boxing Day|Samhain
-Which of these is among the first places to reach the New Year?|Kiribati|Hawaii|Iceland|Brazil
-Which poet is credited with writing down Auld Lang Syne?|Robert Burns|William Wordsworth|Robert Frost|Edgar Allan Poe
-How many seconds are in the last minute of a normal year?|60|100|30|90`,
-"Kids and family":`How many legs does a spider have?|Eight|Six|Ten|Four
-What color do you get by mixing blue and yellow paint?|Green|Purple|Orange|Brown
-Which planet is known for its bright, wide rings?|Saturn|Mars|Venus|Mercury
-What do caterpillars turn into?|Butterflies or moths|Beetles|Bees|Dragonflies
-How many days are in a week?|Seven|Five|Six|Ten
-What is frozen water called?|Ice|Steam|Fog|Dew
-Which animal is the tallest in the world?|Giraffe|Elephant|Ostrich|Camel
-How many cents are in a quarter?|25|10|50|15
-True or false: a shark is a fish.|True|False
-What do bees make?|Honey|Milk|Maple syrup|Cotton
-Which shape has three sides?|Triangle|Square|Circle|Pentagon
-What is the closest star to Earth?|The Sun|The North Star|Sirius|The Moon`,
-"Movies":`In The Wizard of Oz, what color are Dorothy's slippers in the 1939 film?|Ruby red|Silver|Gold|Emerald green
-Who directed Jaws?|Steven Spielberg|George Lucas|Martin Scorsese|Alfred Hitchcock
-Which movie features a volleyball named Wilson?|Cast Away|Top Gun|The Beach|Life of Pi
-In Forrest Gump, life is like a box of what?|Chocolates|Donuts|Crayons|Peanuts
-In Home Alone, which city does the family fly to without Kevin?|Paris|London|Rome|Miami
-What sport is at the center of the movie Hoosiers?|Basketball|Football|Baseball|Wrestling
-Who played Jack Dawson in the 1997 film Titanic?|Leonardo DiCaprio|Brad Pitt|Matt Damon|Tom Cruise
-What is the name of the snowman in Frozen?|Olaf|Sven|Kristoff|Hans
-In Back to the Future, what kind of car is the time machine?|DeLorean|Corvette|Mustang|Camaro
-What color pill does Neo take in The Matrix?|Red|Blue|Green|White
-Who is Batman's butler?|Alfred|Jarvis|Jeeves|Geoffrey
-In Finding Nemo, what kind of fish is Nemo?|Clownfish|Blue tang|Goldfish|Angelfish
-Which actor played Rocky Balboa?|Sylvester Stallone|Arnold Schwarzenegger|Kurt Russell|Bruce Willis
-In Shrek 2, what kingdom do Fiona's parents rule?|Far Far Away|Arendelle|Genovia|Duloc
-In A Christmas Story, what does Ralphie want for Christmas?|A Red Ryder BB gun|A bicycle|A train set|A puppy
-What is the name of the lion cub who becomes king in The Lion King?|Simba|Mufasa|Scar|Nala
-In Toy Story, what is the name of the cowboy?|Woody|Buzz|Rex|Slinky
-What is the name of the hotel in The Shining?|The Overlook|The Bates|The Grand Budapest|The Continental
-Which movie has the line "You can't handle the truth!"?|A Few Good Men|Top Gun|The Firm|Jerry Maguire
-In Remember the Titans, who plays Coach Herman Boone?|Denzel Washington|Samuel L. Jackson|Morgan Freeman|Will Smith
-In The Sandlot, what is the nickname of the dog behind the fence?|The Beast|The Monster|Cujo|Killer
-What was the first full-length animated movie from Walt Disney?|Snow White and the Seven Dwarfs|Pinocchio|Bambi|Cinderella`,
-"TV shows":`What is the name of the coffee shop on Friends?|Central Perk|The Daily Grind|Cafe Nervosa|Monk's
-What kind of animal is Scooby-Doo?|Great Dane|Bloodhound|Mastiff|Boxer
-What is the name of the town where The Andy Griffith Show takes place?|Mayberry|Hooterville|Pixley|Hazzard
-Which company does Michael Scott work for on The Office?|Dunder Mifflin|Initech|Wernham Hogg|Vandelay Industries
-Which game show makes contestants answer in the form of a question?|Jeopardy!|Wheel of Fortune|The Price Is Right|Family Feud
-What is the name of Andy Taylor's deputy on The Andy Griffith Show?|Barney Fife|Gomer Pyle|Otis Campbell|Floyd Lawson
-What do the Duke boys call their orange car?|The General Lee|The Bandit|Black Beauty|The Judge
-In what city is Cheers set?|Boston|Chicago|New York|Philadelphia
-What is the last name of Homer, Marge, Bart, Lisa and Maggie?|Simpson|Griffin|Hill|Belcher
-Which TV family lived at the Southfork ranch?|The Ewings|The Cartwrights|The Waltons|The Barkleys
-On Seinfeld, what is Kramer's first name?|Cosmo|Newman|George|Art
-What was the name of the ranch on Bonanza?|Ponderosa|Southfork|Shiloh|High Chaparral
-On Breaking Bad, what subject did Walter White teach?|Chemistry|Biology|Physics|Math
-In what state is Parks and Recreation's town of Pawnee?|Indiana|Ohio|Illinois|Iowa
-What is the last name of the ranching family on Yellowstone?|Dutton|Dillon|Barkley|Walker
-Which TV doctor is played by Hugh Laurie?|House|Quincy|Kildare|Shepherd
-What was the name of the wrecked boat on Gilligan's Island?|S.S. Minnow|Orca|Pacific Princess|Black Pearl
-What is the name of Homer's favorite bar on The Simpsons?|Moe's Tavern|The Drunken Clam|Paddy's Pub|MacLaren's
-On Home Improvement, what is the name of Tim Taylor's show?|Tool Time|This Old House|Fix It|Shop Talk
-What war is the setting of M*A*S*H?|Korean War|Vietnam War|World War II|World War I`,
-"Country music":`Who sang Jolene in 1973?|Dolly Parton|Loretta Lynn|Tammy Wynette|Patsy Cline
-Which singer was called the Man in Black?|Johnny Cash|Merle Haggard|Waylon Jennings|Roy Orbison
-Who recorded Friends in Low Places?|Garth Brooks|George Strait|Alan Jackson|Tim McGraw
-Which city is known as Music City?|Nashville|Memphis|Austin|New Orleans
-Which country star is known as the Coal Miner's Daughter?|Loretta Lynn|Dolly Parton|Reba McEntire|Crystal Gayle
-What long-running Nashville radio show began in 1925?|Grand Ole Opry|Hee Haw|Louisiana Hayride|Austin City Limits
-Which singer is called the King of Country?|George Strait|Garth Brooks|Willie Nelson|Alan Jackson
-Who sang The Gambler?|Kenny Rogers|Willie Nelson|Conway Twitty|Glen Campbell
-Who recorded Crazy, written by Willie Nelson?|Patsy Cline|Kitty Wells|Loretta Lynn|Emmylou Harris
-Who had a hit with Achy Breaky Heart in 1992?|Billy Ray Cyrus|Brooks & Dunn|Travis Tritt|Clint Black
-Which duo recorded Boot Scootin' Boogie?|Brooks & Dunn|Big & Rich|Montgomery Gentry|Florida Georgia Line
-Who sang Chattahoochee?|Alan Jackson|Tim McGraw|Joe Diffie|Mark Chesnutt
-Which singer is married to Tim McGraw?|Faith Hill|Martina McBride|Shania Twain|Trisha Yearwood
-Who sang Man! I Feel Like a Woman!?|Shania Twain|Faith Hill|Gretchen Wilson|Reba McEntire
-Which singer won American Idol in 2005 and recorded Before He Cheats?|Carrie Underwood|Kellie Pickler|Miranda Lambert|Kelly Clarkson
-Who recorded He Stopped Loving Her Today?|George Jones|Merle Haggard|Conway Twitty|Ronnie Milsap
-Which group recorded Mountain Music and Dixieland Delight?|Alabama|The Oak Ridge Boys|Diamond Rio|Restless Heart
-Who sang Your Cheatin' Heart?|Hank Williams|Ernest Tubb|Lefty Frizzell|Jim Reeves
-Who recorded Tennessee Whiskey on his 2015 album Traveller?|Chris Stapleton|Luke Combs|Eric Church|Jason Aldean
-Which singer recorded Fancy in 1990?|Reba McEntire|Wynonna Judd|Tanya Tucker|Patty Loveless
-Who sang Okie from Muskogee?|Merle Haggard|Johnny Cash|Buck Owens|Waylon Jennings
-Who recorded On the Road Again?|Willie Nelson|Kris Kristofferson|Jerry Reed|Charlie Daniels
-Which singer recorded Hurricane and Beautiful Crazy?|Luke Combs|Morgan Wallen|Luke Bryan|Thomas Rhett
-Which song tells of a fiddle contest between Johnny and the devil?|The Devil Went Down to Georgia|Rocky Top|Orange Blossom Special|Fiddlin' Man
-Dollywood is in which Tennessee town?|Pigeon Forge|Gatlinburg|Sevierville|Knoxville`,
-"Music, all kinds":`Who is known as the King of Rock and Roll?|Elvis Presley|Chuck Berry|Little Richard|Buddy Holly
-How many keys are on a standard piano?|88|76|96|61
-Which band recorded Abbey Road?|The Beatles|The Rolling Stones|The Who|Pink Floyd
-How many strings does a standard guitar have?|Six|Four|Seven|Eight
-Which Michael Jackson album includes Billie Jean and Beat It?|Thriller|Bad|Off the Wall|Dangerous
-What instrument does a drummer hit with a foot pedal in a standard drum kit?|Bass drum|Snare drum|Tom-tom|Ride cymbal
-Which band's lead singer was Freddie Mercury?|Queen|Led Zeppelin|Aerosmith|The Police
-Which of these is a woodwind instrument?|Clarinet|Trumpet|Trombone|Tuba
-Who is known as the Queen of Soul?|Aretha Franklin|Diana Ross|Whitney Houston|Tina Turner
-Which country is the band ABBA from?|Sweden|Norway|Denmark|Germany
-Which Tennessee estate was Elvis Presley's home?|Graceland|Belle Meade|The Hermitage|Biltmore
-How many musicians are in a quartet?|Four|Three|Five|Six
-Which composer kept writing music after losing most of his hearing?|Beethoven|Mozart|Bach|Chopin
-Taylor Swift's album 1989 is named for what?|The year she was born|Her first tour|A street address|Her high school locker
-What is the term for singing without instruments?|A cappella|Falsetto|Vibrato|Staccato
-Which singer had a hit with I Will Always Love You from The Bodyguard?|Whitney Houston|Mariah Carey|Celine Dion|Toni Braxton
-Which Beatle played the drums?|Ringo Starr|Paul McCartney|George Harrison|John Lennon
-Which band recorded Hotel California?|Eagles|Fleetwood Mac|Journey|Chicago
-Which band sang Don't Stop Believin'?|Journey|Foreigner|Boston|Styx
-Who sang Purple Rain?|Prince|Michael Jackson|Stevie Wonder|Lionel Richie`,
-"Food and drink":`What is the main ingredient in guacamole?|Avocado|Green pepper|Cucumber|Lime
-Which nut is used to make marzipan?|Almond|Walnut|Pecan|Cashew
-What type of pasta is shaped like little bow ties?|Farfalle|Penne|Rigatoni|Orzo
-Which spice gives curry powder its yellow color?|Turmeric|Paprika|Cinnamon|Nutmeg
-What is tofu made from?|Soybeans|Rice|Wheat|Milk
-Which vegetable is traditionally used to make sauerkraut?|Cabbage|Cucumber|Beet|Turnip
-What is a dried plum called?|Prune|Raisin|Date|Fig
-Which fruit is dried to make a raisin?|Grape|Cherry|Blueberry|Currant
-What cheese is traditionally used on a Margherita pizza?|Mozzarella|Cheddar|Provolone|Feta
-Which country is famous for creating sushi as we know it today?|Japan|Korea|Thailand|Vietnam
-How many teaspoons are in a tablespoon?|Three|Two|Four|Six
-What is the main ingredient in an omelet?|Eggs|Flour|Milk|Potatoes
-In what city did Coca-Cola get its start?|Atlanta|Chattanooga|Dallas|Birmingham
-What grain are Southern grits made from?|Corn|Wheat|Oats|Barley
-Which state is known for its potatoes and prints it on license plates?|Idaho|Maine|Kansas|Nebraska
-Which root vegetable looks like a pale, cream-colored carrot?|Parsnip|Radish|Leek|Kohlrabi
-Which pepper scale measures how hot chili peppers are?|Scoville|Richter|Kelvin|Beaufort
-What is the main ingredient in traditional falafel?|Chickpeas|Lamb|Potatoes|Rice
-How many cups are in a gallon?|16|8|12|20
-What sweet liquid is tapped from trees and boiled into syrup?|Maple sap|Pine resin|Birch oil|Palm wine`,
-"American history":`Who was the 16th President of the United States?|Abraham Lincoln|Ulysses S. Grant|Andrew Johnson|James Buchanan
-In what year was the Declaration of Independence adopted?|1776|1789|1492|1812
-Which ship brought the Pilgrims to Plymouth in 1620?|Mayflower|Santa Maria|Discovery|Constitution
-Who wrote most of the first draft of the Declaration of Independence?|Thomas Jefferson|John Adams|Benjamin Franklin|James Madison
-What was the name of the first permanent English settlement in America?|Jamestown|Plymouth|Boston|Williamsburg
-Which president's face is on the penny?|Abraham Lincoln|George Washington|Thomas Jefferson|Franklin Roosevelt
-Which purchase doubled the size of the United States in 1803?|Louisiana Purchase|Alaska Purchase|Gadsden Purchase|Florida Purchase
-Who refused to give up her bus seat in Montgomery in 1955?|Rosa Parks|Harriet Tubman|Coretta Scott King|Ruby Bridges
-How many original colonies were there?|13|12|15|11
-Who was the first person to walk on the Moon?|Neil Armstrong|Buzz Aldrin|John Glenn|Alan Shepard
-Which U.S. president served more than two terms?|Franklin D. Roosevelt|Theodore Roosevelt|Dwight Eisenhower|Woodrow Wilson
-What are the first ten amendments to the Constitution called?|The Bill of Rights|The Preamble|The Articles|The Federalist Papers
-Lewis and Clark's guide and interpreter was named what?|Sacagawea|Pocahontas|Squanto|Geronimo
-Which amendment gave women the right to vote nationwide?|19th|15th|13th|21st
-On what date in 1941 was Pearl Harbor attacked?|December 7|June 6|November 11|July 4
-In which state was the Battle of Gettysburg fought?|Pennsylvania|Virginia|Maryland|Tennessee
-Which brothers flew the first successful powered airplane in 1903?|The Wright brothers|The Ringling brothers|The Warner brothers|The Marx brothers
-How many U.S. senators does each state have?|Two|One|Three|Four
-Which president was a general who led Allied forces in Europe on D-Day?|Dwight D. Eisenhower|Harry Truman|George Washington|John F. Kennedy
-What was the last state to join the Union?|Hawaii|Alaska|Arizona|New Mexico`,
-"World geography":`What is the longest river in South America?|Amazon|Orinoco|Parana|Magdalena
-What is the capital of Canada?|Ottawa|Toronto|Montreal|Vancouver
-Which country is shaped like a boot?|Italy|Greece|Portugal|Croatia
-What is the smallest country in the world by area?|Vatican City|Monaco|San Marino|Liechtenstein
-On which continent is the Sahara Desert?|Africa|Asia|Australia|South America
-What is the tallest mountain in the world above sea level?|Mount Everest|K2|Kilimanjaro|Denali
-Which country has the city of Rio de Janeiro?|Brazil|Argentina|Portugal|Mexico
-What is the capital of Japan?|Tokyo|Kyoto|Osaka|Hiroshima
-Which ocean is off the east coast of the United States?|Atlantic|Pacific|Indian|Arctic
-In which country would you find Machu Picchu?|Peru|Bolivia|Chile|Mexico
-What is the largest country in the world by area?|Russia|Canada|China|United States
-Which two countries share the island of Hispaniola?|Haiti and the Dominican Republic|Cuba and Jamaica|Trinidad and Tobago|Spain and Portugal
-What is the largest of the Great Lakes by surface area?|Superior|Michigan|Huron|Erie
-What is the capital of Egypt?|Cairo|Alexandria|Giza|Luxor
-Which city has canals for streets and is famous for gondolas?|Venice|Florence|Naples|Milan
-Which continent has no countries?|Antarctica|Australia|Africa|Europe
-What is the capital of Spain?|Madrid|Barcelona|Seville|Valencia
-Which U.S. state borders only one other state?|Maine|Florida|Washington|Rhode Island
-Which country has a kangaroo on its coat of arms?|Australia|New Zealand|South Africa|Indonesia
-What line divides the Northern and Southern Hemispheres?|The equator|The prime meridian|The Tropic of Cancer|The Arctic Circle`,
-"Science and animals":`What is the largest animal on Earth?|Blue whale|African elephant|Whale shark|Giant squid
-What is H2O better known as?|Water|Salt|Hydrogen peroxide|Oxygen
-At what Fahrenheit temperature does water freeze?|32 degrees|0 degrees|40 degrees|100 degrees
-Which organ pumps blood through the body?|Heart|Lungs|Liver|Kidneys
-Which bird is the largest in the world?|Ostrich|Emu|Bald eagle|Albatross
-What do you call a group of lions?|Pride|Pack|Herd|Flock
-What is the largest organ of the human body?|Skin|Liver|Brain|Lungs
-How many hearts does an octopus have?|Three|One|Two|Eight
-Which planet is known as the Red Planet?|Mars|Jupiter|Venus|Saturn
-What force pulls objects toward the center of the Earth?|Gravity|Friction|Magnetism|Inertia
-Which is the largest planet in our solar system?|Jupiter|Saturn|Neptune|Earth
-What do you call an animal that eats only plants?|Herbivore|Carnivore|Omnivore|Insectivore
-Which blood cells help fight infection?|White blood cells|Red blood cells|Platelets|Skin cells
-What is the only mammal capable of true powered flight?|Bat|Flying squirrel|Sugar glider|Colugo
-What is a group of crows called?|A murder|A gaggle|A parliament|A colony
-What part of the cell contains most of its DNA?|Nucleus|Membrane|Ribosome|Cytoplasm
-How many chambers does the human heart have?|Four|Two|Three|Six
-What kind of animal is a Komodo dragon?|Lizard|Snake|Crocodile|Salamander
-What is the center of an atom called?|Nucleus|Electron|Ion|Orbit
-Which gas makes up most of Earth's atmosphere?|Nitrogen|Oxygen|Carbon dioxide|Argon`,
-"Basketball, football and baseball":`How many points is a shot from behind the arc worth?|Three|Two|Four|One
-How many personal fouls put a high school basketball player out of the game?|Five|Four|Six|Seven
-How many personal fouls put an NBA player out of the game?|Six|Five|Four|Seven
-How long is a quarter in a standard high school basketball game?|8 minutes|10 minutes|12 minutes|15 minutes
-How many points is a safety worth in football?|Two|One|Three|Six
-How many players does each football team have on the field?|11|10|12|9
-How many yards does an offense need for a first down?|10|5|15|20
-What do you call it when a basketball player gets double digits in three stat categories?|Triple-double|Hat trick|Trifecta|Three-peat
-What do you call a home run with the bases loaded?|Grand slam|Cycle|Triple play|Walk-off
-Which team did Michael Jordan win six NBA titles with?|Chicago Bulls|Los Angeles Lakers|Boston Celtics|Detroit Pistons
-In what city is the Pro Football Hall of Fame?|Canton, Ohio|Cooperstown, New York|Springfield, Massachusetts|Green Bay, Wisconsin
-In what town is the National Baseball Hall of Fame?|Cooperstown, New York|Canton, Ohio|Louisville, Kentucky|Williamsport, Pennsylvania
-Who broke Major League Baseball's color barrier in 1947?|Jackie Robinson|Satchel Paige|Willie Mays|Hank Aaron
-What color are the goalposts in the NFL?|Yellow|White|Orange|Silver
-Which coach led the Tennessee Lady Vols to eight national titles?|Pat Summitt|Geno Auriemma|Kim Mulkey|Tara VanDerveer
-How many balls make a walk in baseball?|Four|Three|Five|Six
-What is the name of the trophy given to the Super Bowl champion?|Vince Lombardi Trophy|Heisman Trophy|Stanley Cup|Larry O'Brien Trophy
-What award goes to college football's most outstanding player?|Heisman Trophy|Cy Young Award|Naismith Award|Butkus Award
-Where is the Little League Baseball World Series played?|Williamsport, Pennsylvania|Omaha, Nebraska|Cooperstown, New York|Durham, North Carolina
-How many strikes make an out in baseball?|Three|Two|Four|Five`,
-"Tough ones":`What is the capital of New Zealand?|Wellington|Auckland|Christchurch|Hamilton
-Which element has the atomic number 1?|Hydrogen|Helium|Oxygen|Carbon
-Who wrote Pride and Prejudice?|Jane Austen|Charlotte Bronte|Mary Shelley|George Eliot
-In what year did the Berlin Wall fall?|1989|1991|1985|1979
-What is the square root of 144?|12|14|11|16
-Which Roman numeral stands for 50?|L|C|D|X
-What is the study of insects called?|Entomology|Etymology|Ornithology|Herpetology
-Which vitamin does your skin make in sunlight?|Vitamin D|Vitamin C|Vitamin A|Vitamin K
-Which artist cut off part of his own ear?|Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dali
-What is the largest internal organ in the human body?|Liver|Stomach|Lungs|Pancreas
-Which metal is liquid at room temperature?|Mercury|Lead|Tin|Aluminum
-What is the longest bone in the human body?|Femur|Tibia|Humerus|Spine
-Which language has the most native speakers?|Mandarin Chinese|English|Spanish|Hindi
-What was the first artificial satellite to orbit Earth?|Sputnik 1|Explorer 1|Apollo 1|Vostok 1
-What is the chemical symbol for iron?|Fe|Ir|In|Fr
-Who wrote The Adventures of Tom Sawyer?|Mark Twain|Nathaniel Hawthorne|Jack London|Herman Melville
-What number is a baker's dozen?|13|12|14|11
-Which planet spins on its side, tilted about 98 degrees?|Uranus|Neptune|Saturn|Venus
-What is the only even prime number?|2|4|0|6
-In Greek mythology, who flew too close to the Sun?|Icarus|Achilles|Perseus|Hermes`};
+const STARTER=window.STARTER||{'My questions':'What is 2 + 2?|4|3|5|6'}; // starter questions live in questions.js
 const parseStarter=t=>t.split('\n').map(l=>l.split('|'));
 
 /* ---------- helpers ---------- */
@@ -451,10 +185,18 @@ const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 /* ================= HOST ================= */
 function host(){
   $('host').hidden=false;
-  let sets=store.get('sets',null);
-  const seen=store.get('seen',sets?['General knowledge','Sports',"New Year's Eve",'Kids and family']:[]); // starter sets this browser already got, so deleted ones stay deleted
-  sets=(sets||[]).concat(Object.entries(STARTER).filter(([n])=>!seen.includes(n)).map(([name,t])=>({id:code(8),name,q:parseStarter(t)})));
-  store.set('sets',sets);store.set('seen',Object.keys(STARTER));
+  /* got = how many starter questions of each set this browser has been given. Only later ones are added, so edits and deletions stick. */
+  let sets=store.get('sets',null)||[];
+  const FIRST={'General knowledge':20,Sports:15,"New Year's Eve":12,'Kids and family':12},V2={...FIRST,Movies:22,'TV shows':20,'Country music':25,'Music, all kinds':20,'Food and drink':20,'American history':20,'World geography':20,'Science and animals':20,'Basketball, football and baseball':20,'Tough ones':20};
+  let got=store.get('got',null);
+  if(!got){got={};if(sets.length)for(const n of store.get('seen',Object.keys(FIRST)))got[n]=V2[n]||0}
+  for(const [name,t] of Object.entries(STARTER)){const all=parseStarter(t),fresh=all.slice(got[name]||0);
+    if(!got[name])sets.push({id:code(8),name,q:fresh});
+    else{const s=sets.find(x=>x.name===name);if(s){const have=new Set(s.q.map(q=>q[0]));s.q.push(...fresh.filter(q=>!have.has(q[0])))}}
+    got[name]=Math.max(got[name]||0,all.length)}
+  store.set('sets',sets);store.set('got',got);
+  /* used = questions already played on this computer, so games don't repeat until a category runs out */
+  let used=new Set(store.get('used',[]));const saveUsed=()=>store.set('used',[...used]);
   const cfg=Object.assign({set:sets[0].id,n:10,t:20,pen:250,rand:true,lb:true,auto:false,mus:45,sfx:80},store.get('cfg',{}));
   let room=store.get('room',null)||{code:code(5),key:code(8)}; store.set('room',room);
   const saved=store.get('game',null);
@@ -466,7 +208,8 @@ function host(){
   const cur=()=>G.list[G.qi], ranked=()=>Object.entries(G.pl).sort((a,b)=>b[1].score-a[1].score||a[1].name.localeCompare(b[1].name));
   const active=()=>Object.values(G.pl).filter(p=>p.on), left=()=>Math.max(0,G.end-Date.now());
   const joinUrl=()=>location.href.split('#')[0]+'#'+room.code;
-  const setNow=()=>sets.find(s=>s.id===cfg.set)||sets[0];
+  const ALL='ALL',realSet=()=>sets.find(s=>s.id===cfg.set)||sets[0],setNow=()=>cfg.set===ALL?{id:ALL,name:'Every category mixed',q:sets.flatMap(s=>s.q)}:realSet();
+  const unused=s=>usable(s).filter(r=>!used.has(r[0].trim()));
   const usable=s=>s.q.filter(r=>r[0]?.trim()&&r[1]?.trim()&&r.slice(2,5).some(x=>x?.trim()));
 
   /* --- sound, all synthesized --- */
@@ -483,11 +226,12 @@ function host(){
   const NEXT={lobby:'Start the game',question:'Show choices',choices:'Show guesses',guesses:'Show the answer',board:'Next question',win:'Play again'};
   const isLast=()=>G.qi>=G.list.length-1;
   const nextLabel=()=>G.phase==='correct'?(isLast()?'Crown the winner':cfg.lb?'Leaderboard':'Next question'):NEXT[G.phase];
-  function build(){let q=usable(setNow());if(cfg.rand)q=shuf(q);
-    G.list=q.slice(0,Math.max(1,cfg.n)).map(r=>{const right=r[1].trim(),o=[right,...r.slice(2,5).map(x=>x?.trim()).filter(Boolean)],c=o.length===2&&/^(true|false)$/i.test(right)?['True','False']:shuf(o);
+  function build(){const all=usable(setNow()),mix=a=>cfg.rand||cfg.set===ALL?shuf(a):a,n=Math.min(all.length,Math.max(1,cfg.n));let q=mix(unused(setNow())).slice(0,n);
+    if(q.length<n){all.forEach(r=>used.delete(r[0].trim()));saveUsed();q=q.concat(mix(all.filter(r=>!q.includes(r))).slice(0,n-q.length))} // category ran out: start it over, unplayed ones first
+    G.list=q.map(r=>{const right=r[1].trim(),o=[right,...r.slice(2,5).map(x=>x?.trim()).filter(Boolean)],c=o.length===2&&/^(true|false)$/i.test(right)?['True','False']:shuf(o);
       return{q:r[0].trim(),c,a:c.findIndex(x=>x.toLowerCase()===right.toLowerCase())}});return G.list.length}
   function go(p){G.phase=p;botT.forEach(clearTimeout);botT=[];music(false);autoAt=0;
-    if(p==='question'){G.ans={};fx.q()}
+    if(p==='question'){G.ans={};used.add(cur().q);saveUsed();fx.q()}
     if(p==='choices'){G.dur=cfg.t*1000;G.end=Date.now()+G.dur;lastSec=-1;fx.show();music(true);bots()}
     if(p==='guesses')fx.guess();
     if(p==='correct'){score();fx.right()} if(p==='board')fx.lb(); if(p==='win'){fx.win();confetti()} else $('conf').hidden=true;
@@ -560,9 +304,11 @@ function host(){
   /* --- setup --- */
   const arm=(b,fn)=>{const t=b.textContent;let on=0;b.onclick=()=>{if(on){on=0;b.textContent=t;fn()}else{on=1;b.textContent='Tap again to confirm';setTimeout(()=>{on=0;b.textContent=t},3000)}}};
   document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  const leftNote=()=>{const s=setNow();$('sLeft').textContent=`${unused(s).length} of ${usable(s).length} questions not played yet`};
   const setOpts=e=>{e.innerHTML=sets.map(s=>`<option value="${s.id}">${esc(s.name)} (${usable(s).length})</option>`).join('')};
-  $('bSetup').onclick=()=>{setOpts($('sSet'));$('sSet').value=setNow().id;for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).value=cfg[k];for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).checked=cfg[k];qr('rqr',joinUrl()+'-'+room.key);$('bToss').disabled=!['question','choices','guesses','correct'].includes(G.phase);$('dSetup').showModal()};
-  $('sSet').onchange=e=>{cfg.set=e.target.value;saveCfg()};
+  $('bSetup').onclick=()=>{setOpts($('sSet'));$('sSet').insertAdjacentHTML('afterbegin',`<option value="${ALL}">Every category mixed (${sets.reduce((n,s)=>n+usable(s).length,0)})</option>`);$('sSet').value=setNow().id;leftNote();for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).value=cfg[k];for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).checked=cfg[k];qr('rqr',joinUrl()+'-'+room.key);$('bToss').disabled=!['question','choices','guesses','correct'].includes(G.phase);$('dSetup').showModal()};
+  $('sSet').onchange=e=>{cfg.set=e.target.value;saveCfg();leftNote()};
+  $('bFresh').onclick=()=>{setNow().q.forEach(r=>used.delete(r[0].trim()));saveUsed();leftNote();$('bFresh').textContent='Done, all fresh again';setTimeout(()=>$('bFresh').textContent='Mark this set as not played',2000)};
   for(const [i,k] of [['sN','n'],['sT','t'],['sPen','pen'],['sMus','mus'],['sSfx','sfx']])$(i).oninput=e=>{const v=e.target;if(v.value===''||!v.checkValidity()&&!v.validity.stepMismatch)return;cfg[k]=+v.value;saveCfg();vol()};
   for(const [i,k] of [['sRand','rand'],['sLb','lb'],['sAuto','auto']])$(i).onchange=e=>{cfg[k]=e.target.checked;saveCfg();$('next').textContent=nextLabel();if(k==='auto')autoAt=cfg.auto&&!['lobby','win','choices'].includes(G.phase)?Date.now()+3000:0};
   $('fMsg').onsubmit=e=>{e.preventDefault();blast($('iMsg').value);$('iMsg').value=''};
@@ -581,7 +327,7 @@ function host(){
   let ed=null;const eSave=()=>store.set('sets',sets), say=t=>{$('eMsg').textContent=t;setTimeout(()=>$('eMsg').textContent='',3500)};
   function rows(){$('eList').innerHTML=ed.q.map((r,i)=>`<div class="qi" data-i="${i}"><div class="w"><input id="q${i}_0" data-c="0" value="${esc(r[0])}" placeholder="Question" aria-label="Question ${i+1}"><button data-del aria-label="Delete question ${i+1}">Delete</button></div>${[1,2,3,4].map(c=>`<input id="q${i}_${c}" data-c="${c}" class="${c===1?'right':''}" value="${esc(r[c])}" placeholder="${c===1?'Right answer':'Wrong answer'+(c>2?' (optional)':'')}" aria-label="${c===1?'Right answer':'Wrong answer'}">`).join('')}</div>`).join('')}
   function openSet(s){ed=s;setOpts($('eSet'));$('eSet').value=s.id;$('eName').value=s.name;rows()}
-  function openQs(){openSet(setNow());if(!$('dQs').open)$('dQs').showModal()}
+  function openQs(){openSet(realSet());if(!$('dQs').open)$('dQs').showModal()}
   $('bQs').onclick=openQs;$('eSet').onchange=e=>openSet(sets.find(s=>s.id===e.target.value));
   $('eName').oninput=e=>{ed.name=e.target.value||'Untitled';eSave();setOpts($('eSet'));$('eSet').value=ed.id};
   $('eNew').onclick=()=>{const s={id:code(8),name:'My questions',q:[['','','','','']]};sets.push(s);cfg.set=s.id;saveCfg();eSave();openSet(s);$('eName').select()};
@@ -597,7 +343,7 @@ function host(){
   const tsv=()=>['Question\tRight answer\tWrong\tWrong\tWrong',...ed.q.map(r=>[0,1,2,3,4].map(i=>(r[i]||'').replace(/\s+/g,' ')).join('\t'))].join('\n');
   $('eCopy').onclick=()=>navigator.clipboard.writeText(tsv()).then(()=>say('Copied. Paste into Google Sheets.'),()=>say('Copy was blocked by the browser.'));
   if(PREVIEW)$('eDown').hidden=true;$('eDown').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tsv()],{type:'text/tab-separated-values'}));a.download=ed.name.replace(/[^\w -]/g,'')+'.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-  $('dQs').onclose=()=>{cfg.set=ed.id;saveCfg()};
+  $('dQs').onclose=()=>{if(cfg.set!==ALL){cfg.set=ed.id;saveCfg()}};
 
   /* --- controls --- */
   $('next').onclick=advance;$('steps').onclick=e=>{if(e.target.dataset.s)advance()};
