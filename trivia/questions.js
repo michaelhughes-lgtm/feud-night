@@ -1327,5 +1327,94 @@ What does a numismatist collect?|Coins|Stamps|Butterflies|Books
 What does a philatelist collect?|Stamps|Coins|Dolls|Postcards
 What is the longest-running Broadway show?|The Phantom of the Opera|Cats|Chicago|The Lion King
 What gas makes soda fizzy?|Carbon dioxide|Oxygen|Helium|Nitrogen
-What is the most abundant element in the universe?|Hydrogen|Helium|Oxygen|Carbon`
+What is the most abundant element in the universe?|Hydrogen|Helium|Oxygen|Carbon`,
+"Tennessee Vols":`In what city is the University of Tennessee's main campus?|Knoxville|Nashville|Chattanooga|Memphis
+What are the Vols' main colors?|Orange and white|Orange and blue|Red and white|Orange and black
+What is "Vols" short for?|Volunteers|Volcanoes|Volleys|Volumes
+What is the name of the Vols' football stadium?|Neyland Stadium|Bryant-Denny Stadium|Sanford Stadium|Nissan Stadium
+What is the name of the Vols' dog mascot?|Smokey|Uga|Reveille|Rocky
+What breed of dog is Smokey?|Bluetick coonhound|Bloodhound|Beagle|English bulldog
+What pattern is painted in the Vols' end zones?|Checkerboard|Stripes|Diamonds|Stars
+Which coach brought the orange and white checkerboard end zones to Neyland in 1964?|Doug Dickey|Johnny Majors|Phillip Fulmer|Bowden Wyatt
+What letter does the band form for the team to run through?|T|V|U|K
+What is the name of the Vols' marching band?|Pride of the Southland|Million Dollar Band|Redcoat Band|Sound of the South
+Which song do fans belt out over and over at Vols games?|Rocky Top|Tennessee Waltz|Dixieland Delight|Country Roads
+In what year did the band first play Rocky Top at a football game?|1972|1952|1985|1998
+Which team were the Vols playing when the band first played Rocky Top?|Alabama|Florida|Kentucky|Georgia
+Which husband and wife team wrote Rocky Top?|Felice and Boudleaux Bryant|Johnny and June Cash|George Jones and Tammy Wynette|Porter Wagoner and Dolly Parton
+In what Tennessee town was Rocky Top written?|Gatlinburg|Knoxville|Bristol|Cookeville
+What do fans call the boats that tie up near the stadium on game day?|Vol Navy|Orange Fleet|River Rats|Smokey's Armada
+What river runs beside Neyland Stadium?|Tennessee River|Cumberland River|Mississippi River|Clinch River
+Which broadcaster started the Vol Navy by taking his boat to a game in 1962?|George Mooney|John Ward|Bob Kesling|Lindsey Nelson
+What is the team's march to the stadium before home games called?|Vol Walk|Orange March|Tiger Walk|Rocky Road
+Which player has a street on the Vol Walk route named for him?|Peyton Manning|Reggie White|Tee Martin|Doug Atkins
+What do students love to paint on campus?|The Rock|The Hill|The Bell|The Bridge
+What does the university's famous statue in Circle Park carry?|A torch|A football|A rifle|A flag
+Which broadcaster was known for "It's football time in Tennessee!"?|John Ward|George Mooney|Keith Jackson|Larry Munson
+Which war gave Tennessee its Volunteer nickname?|War of 1812|Civil War|Revolutionary War|World War I
+What flower on campus inspired Tennessee's orange and white?|American daisy|Iris|Sunflower|Tiger lily
+What extra uniform color did the Vols bring out in 2013?|Smokey gray|Navy blue|Gold|Purple
+What was Coach Robert Neyland's military title?|General|Captain|Admiral|Sergeant
+What did the 1939 Vols do in every regular season game?|Shut out the other team|Win by one point|Score 50 points|Play on the road
+Who coached the Vols to the 1998 national football title?|Phillip Fulmer|Johnny Majors|Lane Kiffin|Butch Jones
+Which team did the Vols beat for the 1998 national title?|Florida State|Nebraska|Ohio State|Miami
+What was the final score of the 1998 season's title game?|23-16|31-24|20-9|28-14
+Which bowl game decided the 1998 national title?|Fiesta Bowl|Sugar Bowl|Orange Bowl|Rose Bowl
+What was the Vols' record in 1998?|13-0|12-1|11-1|14-0
+Who was the Vols' quarterback in the 1998 title game?|Tee Martin|Peyton Manning|Casey Clausen|Erik Ainge
+Which receiver caught a 79-yard touchdown in the 1998 season's title game?|Peerless Price|Marcus Nash|Joey Kent|Carl Pickens
+Which linebacker was the leader of the 1998 defense?|Al Wilson|Jerod Mayo|Leonard Little|Kevin Burnett
+Which Arkansas quarterback's stumble and fumble saved the 1998 season?|Clint Stoerner|Matt Jones|Ryan Mallett|Barry Lunney
+How many national football titles does Tennessee claim?|Six|Two|Four|10
+What jersey number did Peyton Manning wear at Tennessee?|16|18|10|12
+Who beat out Peyton Manning for the 1997 Heisman Trophy?|Charles Woodson|Randy Moss|Ryan Leaf|Danny Wuerffel
+Which NFL team drafted Peyton Manning first overall in 1998?|Indianapolis Colts|Denver Broncos|San Diego Chargers|Tennessee Oilers
+Which Vols great was called the Minister of Defense?|Reggie White|Doug Atkins|Eric Berry|John Henderson
+What number did Reggie White wear at Tennessee?|92|99|16|45
+Which future head coach wore number 45 for the Vols?|Johnny Majors|Phillip Fulmer|Doug Dickey|Derek Dooley
+Which Vols quarterback was the first Black starting quarterback in the SEC?|Condredge Holloway|Tony Robinson|Tee Martin|Heath Shuler
+Which 1993 Heisman runner-up played quarterback for the Vols?|Heath Shuler|Andy Kelly|Peyton Manning|Jeff Francis
+Who coached the Vols for only one season, in 2009?|Lane Kiffin|Derek Dooley|Butch Jones|Jeremy Pruitt
+Which Vols safety won the Jim Thorpe Award in 2009?|Eric Berry|Deon Grant|Dale Carter|Jabari Greer
+Which Vols tight end became a star for the Dallas Cowboys?|Jason Witten|Luke Stocker|Mychal Rivera|Reggie Harrell
+Which former Vols running back became a star for the New Orleans Saints?|Alvin Kamara|Travis Henry|Jalen Hurd|Arian Foster
+Which team is Tennessee's "Third Saturday in October" rival?|Alabama|Florida|Kentucky|Vanderbilt
+What do players traditionally light up after winning the Alabama game?|Cigars|Torches|Sparklers|Candles
+What was the score when the Vols beat Alabama in 2022?|52-49|41-38|35-31|24-20
+Who kicked the winning field goal against Alabama in 2022?|Chase McGrath|Jeff Hall|James Wilhoit|Aaron Medley
+Who caught five touchdowns against Alabama in 2022?|Jalin Hyatt|Cedric Tillman|Bru McCoy|Velus Jones Jr.
+Who was the Vols' quarterback in the 2022 win over Alabama?|Hendon Hooker|Joe Milton|Nico Iamaleava|Jarrett Guarantano
+How many straight games had the Vols lost to Alabama before the 2022 win?|15|Five|10|20
+Where did fans dump the goalposts after beating Alabama in 2022?|The Tennessee River|A fountain|The Rock|World's Fair Park
+Who coached the Vols in the 2022 win over Alabama?|Josh Heupel|Jeremy Pruitt|Butch Jones|Derek Dooley
+Which quarterback threw the Hail Mary that beat Georgia in 2016?|Joshua Dobbs|Tyler Bray|Justin Worley|Quinten Dormady
+Who caught the 2016 Hail Mary at Georgia?|Jauan Jennings|Josh Malone|Marquez Callaway|Alvin Kamara
+What trophy did Tennessee and Kentucky once play for in football?|The Beer Barrel|The Iron Skillet|The Golden Egg|The Old Oaken Bucket
+Which conference does Tennessee play in?|SEC|ACC|Big Ten|Big 12
+What arena do the Vols and Lady Vols play basketball in?|Thompson-Boling Arena|Rupp Arena|Memorial Gymnasium|Bridgestone Arena
+What nickname honors a coaching legend on Tennessee's basketball court?|The Summitt|The Ward|The Hilltop|The Mears
+Which two stars made up the Ernie and Bernie Show?|Ernie Grunfeld and Bernard King|Ernie Banks and Bernie Williams|Ernie Ladd and Bernie Kosar|Ernie Els and Bernie Parent
+What number did Bernard King wear for the Vols?|53|22|14|30
+Who scored 2,801 points as a Vols men's basketball player?|Allan Houston|Dale Ellis|Chris Lofton|Ron Slay
+Which Vols guard, number 5, was SEC Player of the Year in 2007?|Chris Lofton|JaJuan Smith|C.J. Watson|Tony Harris
+Which Vol was SEC Player of the Year in both 2018 and 2019?|Grant Williams|Admiral Schofield|Jordan Bone|Josiah-Jordan James
+Which transfer from Northern Colorado was the 2024 SEC Player of the Year?|Dalton Knecht|Santiago Vescovi|Zakai Zeigler|Chaz Lanier
+Which coach took the Vols men to their first Elite Eight, in 2010?|Bruce Pearl|Rick Barnes|Buzz Peterson|Cuonzo Martin
+How many national titles did Pat Summitt win with the Lady Vols?|Eight|Six|10|11
+How old was Pat Summitt when she became head coach?|22|28|31|35
+How many games did Pat Summitt win at Tennessee?|1,098|902|750|1,250
+What was the Lady Vols' record in the 1997-98 season?|39-0|35-2|33-0|37-1
+Holdsclaw, Catchings and Randall were known together as what?|The Three Meeks|The Big Three|The Triplets|The Orange Aces
+Who is the Lady Vols' all-time leading scorer with 3,025 points?|Chamique Holdsclaw|Candace Parker|Tamika Catchings|Bridgette Gordon
+What number did Candace Parker wear for the Lady Vols?|3|23|24|32
+Who took over as Lady Vols coach after Pat Summitt?|Holly Warlick|Kellie Harper|Nikki Fargas|Kim Caldwell
+In what year did Pat Summitt win her first national title?|1987|1979|1991|1996
+Which school was the Lady Vols' fiercest national rival under Pat Summitt?|UConn|Stanford|Duke|Notre Dame
+In what year did the Vols win their first national title in baseball?|2024|2021|2001|1951
+Who did the Vols beat in the 2024 baseball finals?|Texas A&M|LSU|Florida State|North Carolina
+Who coached the Vols to the 2024 baseball title?|Tony Vitello|Dave Serrano|Rod Delmonico|Todd Raleigh
+Who led off the deciding game of the 2024 baseball finals with a home run?|Christian Moore|Blake Burke|Dylan Dreiling|Hunter Ensley
+In what city is the College World Series played?|Omaha|Tulsa|Kansas City|Williamsport
+What is the name of the Vols' baseball stadium?|Lindsey Nelson Stadium|Sherri Parker Lee Stadium|Hawkins Field|Alex Box Stadium
+Which Baseball Hall of Famer also played quarterback for the Vols?|Todd Helton|Chipper Jones|Larry Walker|Jim Thome`
 };
